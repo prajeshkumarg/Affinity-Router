@@ -1,0 +1,24 @@
+seed: 7
+
+finance:
+  min_turns: 2
+  max_turns: 6
+  max_tokens: 64            # answers are short numbers
+coding:
+  min_turns: 3
+  max_turns: 6
+  max_tokens: 256
+  excerpt_chars: [4000, 12000]   # ~1-3k tokens of source per session
+  min_functions: 3
+
+# One trace file per finance:coding mix. Sessions are consumed in order by the load generator,
+# so each file holds more sessions than any single run can use.
+mixes:
+  - [50, 50]
+  - [70, 30]
+  - [90, 10]
+sessions_per_trace: 1500
+
+# Prompt budget: every request must fit the served context (AR_MAX_MODEL_LEN=8192)
+# together with its output cap and the replies appended in coding sessions.
+max_model_len: 8192

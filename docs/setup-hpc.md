@@ -114,5 +114,6 @@ The vLLM replicas load both adapters with `--enable-lora --max-lora-rank 8` and 
 | `401` / `403` when downloading the model | Llama access not granted yet, or `hf auth login` was not run with `env/paths.sh` sourced |
 | `ERROR: set SIF in env/paths.sh` | Step 0.2 |
 | CUDA out of memory | Lower `per_device_batch_size` to 2 and raise `grad_accum` to 8 (same effective batch) |
-| `sbatch: invalid partition` / gres error | Check `sinfo`; the partition names come from the course allocation |
+| `partition ... is invalid for this job` | GPU partitions require a GPU request: keep `#SBATCH --gres=gpu:1` (2-GPU partitions: `--gres=gpu:2`) |
+| `srun: Invalid generic resource (gres)` from an interactive session | `srun` inside a running job tries to reuse that job; submit GPU work with `sbatch` instead |
 | Job killed for low GPU utilization | Use batch jobs, not idle interactive sessions; resubmit to resume |

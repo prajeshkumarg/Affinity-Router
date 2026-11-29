@@ -49,7 +49,8 @@ def parse_metrics(text: str) -> dict[str, float]:
 
 
 def find_metric(metrics: dict[str, float], *needles: str) -> str | None:
-    for name in sorted(metrics):
+    # Prefer core vllm: metrics over variants like vllm:external_prefix_cache_* (always 0 here).
+    for name in sorted(metrics, key=lambda n: ("external" in n, n)):
         if all(n in name for n in needles) and not name.endswith(("_created", "_bucket")):
             return name
     return None

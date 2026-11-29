@@ -23,6 +23,7 @@ start_vllm() {
         --served-model-name base \
         --host 127.0.0.1 --port $port \
         --dtype bfloat16 \
+        --generation-config vllm \
         --max-model-len $AR_MAX_MODEL_LEN \
         --enable-prefix-caching \
         --enable-lora --max-loras 2 --max-lora-rank 8 \

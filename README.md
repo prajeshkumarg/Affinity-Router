@@ -58,6 +58,7 @@ results/      raw run outputs (git-ignored)
 - [Architecture](docs/architecture.md)
 - [HPC setup + adapter training runbook](docs/setup-hpc.md)
 - [Development plan](docs/dev-plan.md)
+- [Run folder format](docs/run-format.md)
 - [Tasks](docs/tasks.md)
 
 ## Compute

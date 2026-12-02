@@ -11,6 +11,7 @@ export AR_MAX_MODEL_LEN="${AR_MAX_MODEL_LEN:-8192}"   # sessions are ~2-6k token
 export VLLM_CACHE_ROOT="$AR_DATA/vllm_cache"           # keep compile caches off $HOME
 export TRITON_CACHE_DIR="$AR_DATA/triton_cache"
 export HF_HUB_OFFLINE=1
+export VLLM_SERVER_DEV_MODE=1   # enables POST /reset_prefix_cache (localhost only)
 mkdir -p "$VLLM_CACHE_ROOT" "$TRITON_CACHE_DIR"
 
 VLLM_PIDS=()

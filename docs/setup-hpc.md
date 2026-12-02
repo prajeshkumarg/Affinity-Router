@@ -107,6 +107,25 @@ Back up the adapters off the cluster: download `artifacts/adapters/` with the OO
 
 The vLLM replicas load both adapters with `--enable-lora --max-lora-rank 8` and `--lora-modules finance=artifacts/adapters/finance/current coding=artifacts/adapters/coding/current`. That's the serving setup for Phase 0's smoke test and every grid run.
 
+
+## 5. Traces + calibration
+
+Build the session traces once (CPU, interactive):
+
+```bash
+singularity exec --overlay "$OVERLAY":ro "$SIF" /bin/bash -c \
+  "source /ext3/env.sh && source env/paths.sh && python -m workload.build_traces"
+```
+
+Then calibrate one replica (1x A100, ~30-45 min):
+
+```bash
+sbatch slurm/calibrate.sbatch
+cat artifacts/calibration/*/calibration.json
+```
+
+Copy the SLO and rate levels from `artifacts/calibration/<ts>/grid.yaml` into `configs/grid.yaml`.
+
 ## Troubleshooting
 
 | Symptom | Fix |

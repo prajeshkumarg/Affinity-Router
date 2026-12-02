@@ -50,7 +50,9 @@ class Run:
         self.out = Path(args.out)
         self.req_file = None
         self.inflight = 0
-        self.rng = random.Random(args.seed)
+        # Arrivals use their own RNG and each session gets its own think-time RNG, so every
+        # policy sees identical offered traffic regardless of how fast responses come back.
+        self.arrival_rng = random.Random(f"{args.seed}-arrivals")
 
     def now(self) -> float:
         return time.perf_counter() - self.t0
@@ -156,6 +158,7 @@ async def send_turn(
 
 async def run_session(run: Run, client: httpx.AsyncClient, session: dict) -> None:
     history: list[dict] = []
+    think_rng = random.Random(f"{run.args.seed}-{session['session_id']}")
     for k, turn in enumerate(session["turns"]):
         if run.now() >= run.measure_end:
             return
@@ -168,7 +171,7 @@ async def run_session(run: Run, client: httpx.AsyncClient, session: dict) -> Non
             return
         if session["history"] == "append":
             history = messages + [{"role": "assistant", "content": reply}]
-        await asyncio.sleep(run.rng.expovariate(1 / run.args.think_mean))
+        await asyncio.sleep(think_rng.expovariate(1 / run.args.think_mean))
 
 
 async def scrape_metrics(run: Run, urls: list[str], stop: asyncio.Event) -> None:
@@ -248,7 +251,7 @@ async def main_async(args) -> None:
     tasks: list[asyncio.Task] = []
     started = 0
     async with httpx.AsyncClient(base_url=args.url, limits=limits, timeout=timeout) as client:
-        next_arrival = run.rng.expovariate(args.rate)
+        next_arrival = run.arrival_rng.expovariate(args.rate)
         while next_arrival < run.measure_end:
             delay = next_arrival - run.now()
             if delay > 0:
@@ -258,7 +261,7 @@ async def main_async(args) -> None:
                 break
             tasks.append(asyncio.create_task(run_session(run, client, sessions[started])))
             started += 1
-            next_arrival += run.rng.expovariate(args.rate)
+            next_arrival += run.arrival_rng.expovariate(args.rate)
             if started % 50 == 0:
                 print(f"t={run.now():6.1f}s sessions={started} inflight={run.inflight}", flush=True)
 

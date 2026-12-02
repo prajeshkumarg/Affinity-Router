@@ -7,13 +7,16 @@ slo:
   ttft_s: 0.3        # 5x unloaded p50 TTFT
   tpot_s: 0.0471     # 3x unloaded p50 TPOT
 
-# Offered session arrival rates for the 2-replica grid = 2 x capacity x [0.4 .. 1.2].
-rates_sessions_per_s: [0.8, 1.2, 1.6, 2.0, 2.4]
+# Offered session arrival rates for the 2-replica grid = 2 x capacity x [0.4 .. 1.2], plus 3.2:
+# the pilot showed static at 90:10 still holding at 2.4 (finance work is light), so one higher
+# rate is needed to see where it breaks.
+rates_sessions_per_s: [0.8, 1.2, 1.6, 2.0, 2.4, 3.2]
 
 mixes: ["50_50", "70_30", "90_10"]          # finance:coding, files artifacts/traces/mix_*.jsonl
 policies: ["static", "least_loaded", "affinity"]
 
-# Affinity rebalancing threshold (requests in flight). Provisional until checked on the pilot (T4.10).
+# Affinity rebalancing threshold (requests in flight). Fixed after the pilot (T4.10): rebalancing
+# fired on 0-2.7% of follow-up turns (only at 50:50), so it acts as a safety valve and theta is not swept.
 theta: 4
 
 repeats: 3

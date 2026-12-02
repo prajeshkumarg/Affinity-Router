@@ -53,6 +53,29 @@ def meets_slo(r: dict, slo_ttft: float, slo_tpot: float) -> bool:
     return r["tpot_s"] is None or r["tpot_s"] <= slo_tpot
 
 
+def replica_cache_hit_rates(run_dir: Path, start: float, end: float) -> dict[str, float | None]:
+    """Prefix-cache hit rate per replica from vLLM's own counters, over [start, end]."""
+    path = run_dir / "metrics.jsonl"
+    if not path.exists():
+        return {}
+    first: dict[str, dict] = {}
+    last: dict[str, dict] = {}
+    for line in path.open():
+        row = json.loads(line)
+        vals = row.get("values")
+        if not vals or not (start <= row["t"] <= end):
+            continue
+        key = str(row["replica"])
+        first.setdefault(key, vals)
+        last[key] = vals
+    out = {}
+    for key in sorted(first):
+        q = (last[key]["prefix_cache_queries"] or 0) - (first[key]["prefix_cache_queries"] or 0)
+        h = (last[key]["prefix_cache_hits"] or 0) - (first[key]["prefix_cache_hits"] or 0)
+        out[key] = round(h / q, 4) if q > 0 else None
+    return out
+
+
 def summarize(run_dir: Path, slo_ttft: float | None = None, slo_tpot: float | None = None) -> dict:
     cfg = json.loads((run_dir / "config.json").read_text())
     reqs = [json.loads(line) for line in (run_dir / "requests.jsonl").open()]
@@ -70,6 +93,9 @@ def summarize(run_dir: Path, slo_ttft: float | None = None, slo_tpot: float | No
             d: latency_block([r for r in measured if r["domain"] == d])
             for d in sorted({r["domain"] for r in measured})
         },
+        "replica_cache_hit_rate": replica_cache_hit_rates(
+            run_dir, cfg["warmup"], cfg["warmup"] + window
+        ),
         "by_replica": {
             str(rep): len([r for r in measured if r.get("replica") == rep])
             for rep in sorted({str(r.get("replica")) for r in measured})

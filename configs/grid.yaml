@@ -1,0 +1,23 @@
+# Fixed experiment settings for the grid (and the router pilot).
+# SLO and rates come from calibration on 1x A100 (bench.calibrate, Dec 1 2026):
+#   baseline TTFT p50 0.060 s, TPOT p50 0.0157 s; single-replica capacity ~1 session/s
+#   (attainment 0.92 at 1.0, 0.85 at 1.5, 0.28 at 2.0 sessions/s).
+
+slo:
+  ttft_s: 0.3        # 5x unloaded p50 TTFT
+  tpot_s: 0.0471     # 3x unloaded p50 TPOT
+
+# Offered session arrival rates for the 2-replica grid = 2 x capacity x [0.4 .. 1.2].
+rates_sessions_per_s: [0.8, 1.2, 1.6, 2.0, 2.4]
+
+mixes: ["50_50", "70_30", "90_10"]          # finance:coding, files artifacts/traces/mix_*.jsonl
+policies: ["static", "least_loaded", "affinity"]
+
+# Affinity rebalancing threshold (requests in flight). Provisional until checked on the pilot (T4.10).
+theta: 4
+
+repeats: 3
+warmup_s: 30
+duration_s: 240
+drain_s: 60
+think_mean_s: 1.0

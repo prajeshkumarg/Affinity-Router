@@ -2,7 +2,8 @@
 #
 #   start_vllm <gpu_index> <port> <log_file>   # launches one replica in the background
 #   wait_healthy <port> [timeout_s]            # blocks until /health answers
-#   stop_vllm                                  # kills every replica started here
+#   start_router <policy> <port> <backends> <log> # launches the Affinity Router
+#   stop_vllm                                  # kills every replica/router started here
 #
 # Every replica is identical: base model in bf16, both LoRA adapters registered,
 # prefix caching on, everything else at vLLM defaults (see docs/proposal.md, "Held fixed").
@@ -27,6 +28,7 @@ start_vllm() {
         --generation-config vllm \
         --max-model-len $AR_MAX_MODEL_LEN \
         --enable-prefix-caching \
+        --enable-prompt-tokens-details \
         --enable-lora --max-loras 2 --max-lora-rank 8 \
         --lora-modules finance=$AR_ADAPTERS_DIR/finance/current coding=$AR_ADAPTERS_DIR/coding/current
     " >"$log" 2>&1 &
@@ -45,6 +47,17 @@ wait_healthy() {
     fi
   done
   echo "port $port healthy after ${waited}s"
+}
+
+# start_router <policy> <port> <backend_urls_csv> <log_file>   (cleaned up by stop_vllm)
+start_router() {
+  local policy="$1" port="$2" backends="$3" log="$4"
+  singularity exec --overlay "$OVERLAY":ro --bind "$AR_DATA" "$SIF" /bin/bash -c "
+      source /ext3/env.sh && cd $AR_REPO && exec python -m router.server \
+        --backends $backends --policy $policy --port $port
+    " >"$log" 2>&1 &
+  VLLM_PIDS+=("$!")
+  echo "started router ($policy) on port $port -> $backends (pid $!), log $log"
 }
 
 stop_vllm() {

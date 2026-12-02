@@ -126,6 +126,15 @@ cat artifacts/calibration/*/calibration.json
 
 Copy the SLO and rate levels from `artifacts/calibration/<ts>/grid.yaml` into `configs/grid.yaml`.
 
+## 6. Router pilot (2x A100)
+
+Two replicas + the Affinity Router, every policy x mix at 1.6 and 2.4 sessions/s, short runs (~50 min):
+
+```bash
+sbatch slurm/router_pilot.sbatch
+cat artifacts/pilot/*/pilot.md
+```
+
 ## Troubleshooting
 
 | Symptom | Fix |

@@ -60,6 +60,7 @@ results/      raw run outputs (git-ignored)
 - [Development plan](docs/dev-plan.md)
 - [Run folder format](docs/run-format.md)
 - [Handover: status, results, next steps](docs/handover.md)
+- [Live demo plan](docs/demo-plan.md)
 - [Tasks](docs/tasks.md)
 
 ## Compute

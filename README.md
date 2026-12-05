@@ -59,6 +59,7 @@ results/      raw run outputs (git-ignored)
 - [HPC setup + adapter training runbook](docs/setup-hpc.md)
 - [Development plan](docs/dev-plan.md)
 - [Run folder format](docs/run-format.md)
+- [Handover: status, results, next steps](docs/handover.md)
 - [Tasks](docs/tasks.md)
 
 ## Compute

@@ -12,7 +12,7 @@ export AR_DATA="${AR_DATA:-$AR_REPO/artifacts}"
 
 # Singularity image and conda overlay. Pick the image with `ls /share/apps/images`
 # (a CUDA 12.x + Ubuntu 22.04/24.04 image).
-export SIF="${SIF:-/share/apps/images/SET_ME.sif}"
+export SIF="${SIF:-/share/apps/images/cuda12.6.2-cudnn9.5.0-devel-ubuntu24.04.1.sif}"
 export OVERLAY="${OVERLAY:-$AR_DATA/env/overlay.ext3}"
 
 # Hugging Face cache and our fixed artifact locations.

@@ -227,6 +227,9 @@ async def main_async(args) -> None:
     metrics_urls = [u for u in (args.metrics_urls or "").split(",") if u]
     reset_urls = [u for u in (args.reset_urls or "").split(",") if u]
     cache_reset = await reset_caches(reset_urls) if reset_urls else {}
+    failed_resets = [url for url, reset in cache_reset.items() if not reset]
+    if failed_resets:
+        raise RuntimeError(f"Failed to reset prefix cache on: {', '.join(failed_resets)}")
 
     labels = dict(kv.split("=", 1) for kv in args.label)
     config = {

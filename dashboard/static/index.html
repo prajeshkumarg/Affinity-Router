@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Affinity Router Live Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <header class="panel header">
+      <div>
+        <h1>Affinity Router</h1>
+        <div class="summary">
+          <span>Policy: <strong id="current-policy">n/a</strong></span>
+          <span>Mix: <strong id="current-mix">n/a</strong></span>
+          <span>Rate: <strong id="current-rate">n/a</strong> sessions/s</span>
+          <span>Theta: <strong id="theta">n/a</strong></span>
+          <span class="replay-badge" id="replay-badge" hidden>REPLAY</span>
+        </div>
+      </div>
+      <div class="connections" aria-label="Connection status">
+        <span><i class="dot amber" id="router-dot"></i>Router</span>
+        <span><i class="dot amber" id="backend-0-dot"></i>Replica 0</span>
+        <span><i class="dot amber" id="backend-1-dot"></i>Replica 1</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="section-heading">
+          <h2>Routing events · last 30 s</h2>
+          <p id="event-note">events may be dropped under load; timeline is a sample</p>
+        </div>
+        <canvas id="events" aria-label="Routing event timeline"></canvas>
+        <div class="legend">
+          <span><i class="shape finance"></i>Finance</span>
+          <span><i class="shape coding"></i>Coding</span>
+          <span>Ring = affinity rebalance</span>
+        </div>
+        <div id="event-tip" class="event-tip" role="status"></div>
+      </section>
+
+      <div class="chart-grid">
+        <section class="panel">
+          <h2>Live prefix-cache hit rate</h2>
+          <canvas id="hit-chart" aria-label="Prefix cache hit rate chart"></canvas>
+          <div class="legend">
+            <span><i class="line-key replica-zero"></i>Replica 0</span>
+            <span><i class="line-key replica-one"></i>Replica 1</span>
+            <span><i class="line-key overall"></i>Overall</span>
+          </div>
+          <p class="note">Hit rate dips after a switch because the caches were reset.</p>
+        </section>
+        <section class="panel">
+          <h2>Goodput and SLO attainment · 2 min history</h2>
+          <canvas id="outcome-chart" aria-label="Goodput and SLO attainment chart"></canvas>
+          <div class="legend">
+            <span><i class="line-key policy-static"></i>Static goodput</span>
+            <span><i class="line-key policy-least"></i>Least-loaded goodput</span>
+            <span><i class="line-key policy-affinity"></i>Affinity goodput</span>
+            <span><i class="line-key attainment"></i>Attainment scaled</span>
+          </div>
+          <p id="window-label" class="note">goodput (30 s window) · attainment (% in window)</p>
+          <p id="outcome-readout" class="note" aria-live="polite">
+            Goodput: n/a · SLO attainment: n/a
+          </p>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2>Replica load</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Replica</th>
+                <th>Finance sessions</th>
+                <th>Coding sessions</th>
+                <th>Requests/s</th>
+                <th>Hit rate</th>
+                <th>Running</th>
+                <th>Waiting</th>
+                <th>KV usage</th>
+              </tr>
+            </thead>
+            <tbody id="replica-rows">
+              <tr><td colspan="8" class="empty">Waiting for metrics and requests…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel controls">
+        <h2>Demo controls</h2>
+        <div class="control-row">
+          <label>Policy
+            <select id="policy"></select>
+          </label>
+          <label>Mix
+            <select id="mix"></select>
+          </label>
+          <label>Rate (sessions/s)
+            <select id="rate"></select>
+          </label>
+          <label>Duration (s)
+            <input id="duration" type="number" min="1" value="240">
+          </label>
+          <button id="start">Start</button>
+          <button id="switch">Switch</button>
+          <button id="stop" class="secondary">Stop</button>
+        </div>
+        <div class="control-row presets">
+          <button data-policy="static">Static @ 50:50</button>
+          <button data-policy="affinity">Affinity @ 50:50</button>
+          <button data-policy="least_loaded">Least-loaded @ 50:50</button>
+        </div>
+        <p id="demo-state" class="demo-state">idle</p>
+        <p id="warning" class="warning" role="alert"></p>
+        <p class="note">
+          A timed-out drain permits a router reset while requests may still be in flight.
+        </p>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

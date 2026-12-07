@@ -17,6 +17,8 @@ mixes:
   - [50, 50]
   - [70, 30]
   - [90, 10]
+  - [60, 40]       # added after the main grid, to test the predicted competitive band
+  - [80, 20]
 sessions_per_trace: 1500
 
 # Prompt budget: every request must fit the served context (AR_MAX_MODEL_LEN=8192)

@@ -12,9 +12,14 @@
 #   sbatch slurm/grid.sbatch 50_50
 #   sbatch slurm/grid.sbatch 70_30
 #   sbatch slurm/grid.sbatch 90_10
-# Optional arguments: mix repeats warmup_s duration_s drain_s run_root kind
+# Optional arguments: mix repeats warmup_s duration_s drain_s run_root kind extra_grid_args
 # Pilot example:
 #   sbatch slurm/grid.sbatch 50_50 1 30 90 60 "$AR_DATA/pilot-grid" pilot
+# Extra rates for one mix (results go to the default run root):
+#   sbatch slurm/grid.sbatch 70_30 3 30 240 60 "" grid "--rates 4.0 4.8"
+# Theta sweep (separate run root, so the theta=4 runs are never overwritten):
+#   sbatch slurm/grid.sbatch 50_50 3 30 240 60 "$PWD/artifacts/runs_theta8" grid \
+#     "--grid configs/grid_theta8.yaml --policies affinity --rates 1.6 2.4 3.2"
 
 MIX="${1:-50_50}"
 REPEATS="${2:-3}"
@@ -23,14 +28,20 @@ DURATION="${4:-240}"
 DRAIN="${5:-60}"
 RUN_ROOT="${6:-}"
 KIND="${7:-grid}"
+EXTRA="${8:-}"
 
-if [[ ! "$MIX" =~ ^(50_50|70_30|90_10)$ ]]; then
-  echo "ERROR: unsupported mix '$MIX' (expected 50_50, 70_30 or 90_10)" >&2
+if [[ ! "$MIX" =~ ^[0-9]{2}_[0-9]{2}$ ]]; then
+  echo "ERROR: mix must look like 70_30, got '$MIX'" >&2
   exit 2
 fi
 
 source slurm/common.sh
 source slurm/serve.sh
+
+if [[ ! -s "$AR_DATA/traces/mix_${MIX}.jsonl" ]]; then
+  echo "ERROR: trace $AR_DATA/traces/mix_${MIX}.jsonl missing; run workload.build_traces first" >&2
+  exit 2
+fi
 trap stop_vllm EXIT
 
 start_vllm 0 8000 "logs/vllm-${SLURM_JOB_ID}-gpu0.log"
@@ -54,6 +65,10 @@ GRID_ARGS="--mixes $MIX --repeats $REPEATS --warmup $WARMUP --duration $DURATION
 if [[ -n "$RUN_ROOT" ]]; then
   GRID_ARGS="$GRID_ARGS --run-root $RUN_ROOT"
 fi
+if [[ -n "$EXTRA" ]]; then
+  GRID_ARGS="$GRID_ARGS $EXTRA"
+fi
+echo "grid args: $GRID_ARGS"
 
 status=0
 run_in_env "python -m bench.grid $GRID_ARGS" || status=$?

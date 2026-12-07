@@ -132,11 +132,20 @@ Not included (build or download yourself): overlay, base model weights, HF/vLLM 
 
 ## 7. Remaining work
 
-**Phase 5, grid driver.** Extend `bench/pilot.py`:
-- loop policy × mix × rate × repeat from `configs/grid.yaml`, full run lengths;
-- resumable: skip a run whose `summary.json` exists (jobs get preempted or time out);
-- one Slurm job per mix (or per rate band) on `c24m170-a100-2`, each starting replicas + router once;
-- `--seed` per repeat (e.g. repeat index) so repeats differ but policies within a repeat see identical traffic.
+**Phase 5, grid driver.** `bench/grid.py` reads `configs/grid.yaml`, loops policy × mix × rate × repeat,
+and skips only complete run folders whose saved settings match. Submit `slurm/grid.sbatch` once per
+mix on `c24m170-a100-2`; each job starts replicas and the router once. Repeat index seeds the
+arrival and think-time streams, so policies within a repeat see identical traffic. Cache-reset
+failures are recorded and later runs continue; the job exits nonzero if any run fails.
+
+`--session-stride N` offsets each repeat's trace sessions by `N` per repeat index, after checking
+that the selected traces contain enough sessions. `--order repeat-outer` completes each repeat
+before starting the next; `--order mix-outer` groups runs by mix.
+
+Run a short fake-server check before the cluster pilot. For the one-repeat short-duration pilot,
+submit the Slurm script once for each mix with arguments like
+`50_50 1 30 90 60 /path/to/artifacts/pilot-grid`; then submit full runs with just the mix argument
+to use the configured 3 repeats and full durations. The default result root is `artifacts/runs`.
 
 Size: 6 rates × 3 mixes × 3 policies × 3 repeats = 162 runs × ~5.5 min ≈ 15 node-hours ≈ 30 GPU-hours.
 
@@ -155,7 +164,7 @@ Build phases 5–7 against the fake server first, no GPU needed:
 python -m bench.fake_server --port 8000 --name rep0 &
 python -m bench.fake_server --port 8001 --name rep1 &
 python -m router.server --backends http://127.0.0.1:8000,http://127.0.0.1:8001 --port 9000 &
-python -m bench.pilot --router http://127.0.0.1:9000 --rates 3 --mixes 50_50 --warmup 2 --duration 10 --drain 5
+python -m bench.grid --router http://127.0.0.1:9000 --rates 3 --mixes 50_50 --repeats 1 --warmup 2 --duration 10 --drain 5 --kind pilot
 ```
 (`AR_DATA` must point at a folder with `traces/`.)
 

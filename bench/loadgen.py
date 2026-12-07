@@ -193,15 +193,49 @@ async def scrape_metrics(run: Run, urls: list[str], stop: asyncio.Event) -> None
     f.close()
 
 
-async def reset_caches(urls: list[str]) -> dict[str, bool]:
-    """Best effort: vLLM exposes POST /reset_prefix_cache when VLLM_SERVER_DEV_MODE=1."""
+async def wait_idle(c: httpx.AsyncClient, url: str, timeout: float) -> bool:
+    """Wait until a replica reports no running or waiting requests (from its /metrics)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            vals = tracked((await c.get(f"{url}/metrics")).text)
+            if not (vals.get("running") or 0) and not (vals.get("waiting") or 0):
+                return True
+        except httpx.HTTPError:
+            pass
+        if time.monotonic() >= deadline:
+            return False
+        await asyncio.sleep(1)
+
+
+async def reset_caches(
+    urls: list[str], idle_timeout: float = 120, attempts: int = 5
+) -> dict[str, bool]:
+    """Empty each replica's prefix cache before a run.
+
+    vLLM exposes POST /reset_prefix_cache when VLLM_SERVER_DEV_MODE=1. It can only free cache
+    blocks that no request is using, and requests aborted at the end of the previous run take a
+    moment to clear. So: wait until the replica is idle, then reset, retrying a few times.
+    """
     out = {}
     async with httpx.AsyncClient(timeout=30) as c:
         for u in urls:
-            try:
-                out[u] = (await c.post(f"{u}/reset_prefix_cache")).status_code == 200
-            except httpx.HTTPError:
-                out[u] = False
+            out[u] = False
+            idle = await wait_idle(c, u, idle_timeout)
+            for _ in range(attempts):
+                try:
+                    if idle and (await c.post(f"{u}/reset_prefix_cache")).status_code == 200:
+                        out[u] = True
+                        break
+                except httpx.HTTPError:
+                    pass
+                await asyncio.sleep(2)
+                idle = await wait_idle(c, u, idle_timeout)
+            if not out[u]:
+                print(
+                    f"WARNING: prefix cache reset failed on {u} after {attempts} attempts",
+                    flush=True,
+                )
     return out
 
 
@@ -227,6 +261,9 @@ async def main_async(args) -> None:
     metrics_urls = [u for u in (args.metrics_urls or "").split(",") if u]
     reset_urls = [u for u in (args.reset_urls or "").split(",") if u]
     cache_reset = await reset_caches(reset_urls) if reset_urls else {}
+    failed_resets = [url for url, reset in cache_reset.items() if not reset]
+    if failed_resets:
+        raise RuntimeError(f"Failed to reset prefix cache on: {', '.join(failed_resets)}")
 
     labels = dict(kv.split("=", 1) for kv in args.label)
     config = {

@@ -34,18 +34,53 @@ ssh -L 9100:<node>:9100 <netid>@<login-host>
 
 Keep load running during an interactive GPU job; idle GPUs may be shut down after 20 minutes.
 
+Every service binds to `127.0.0.1` by default (`--host`); reach it through an SSH tunnel.
+
+**Traffic controls.** Pick a policy, a mix and a load, then **Start**; **Switch** restarts the
+traffic under the new settings (caches reset). Besides the grid mixes, **custom…** takes any
+finance share (0–100%): the dashboard builds that trace from the sessions in the recorded traces,
+so the requests are real ones and only the proportion changes. The load accepts any value up to
+1.5x the highest configured rate.
+
+**Talk to the model.** The chat panel sends your messages through the same router as the
+simulated traffic (session id `chat-…`, adapter finance or coding), streams the reply, and shows
+what happened to the request: which GPU the router chose and why, how many prompt tokens came from
+the prefix cache vs. were computed (prefill), time to first token vs. decode time, and whether the
+request met the SLO. A follow-up turn in the same conversation shows the cache reuse that affinity
+routing protects. Your messages appear on the routing timeline as white rings labelled "you".
+Chat is off in replay mode.
+On GPUs other than the A100s, pick demo loads with `--rates`, e.g. `--rates 0.6 1.0 1.4`.
+
 ## Replay
 
-Replay a completed run folder without starting a router or GPU:
+Replay recorded grid runs without starting a router or GPU. Several folders play back to back,
+with a switch marker between them, so a measured static run followed by the measured affinity
+run at the same mix and load looks like the live demo, using the real A100 data:
 
 ```sh
-python -m dashboard --replay "$AR_DATA/runs/<run-folder>" --speed 4 --port 9100
+python -m dashboard --speed 4 --replay-start 30 --port 9100 --replay \
+  "$AR_DATA/runs/static_50_50_r2.4_rep0" "$AR_DATA/runs/affinity_50_50_r2.4_rep0"
 ```
 
-The folder must contain `router_events.jsonl`, `metrics.jsonl`, and `requests.jsonl`. Replay uses
-the same event view and calculations as live mode. At speed `N`, a configured `--window W` spans
-`W / N` seconds of wall time while representing `W` seconds of run time. Controls are disabled
-and the page shows a **REPLAY** badge.
+Each folder must contain `router_events.jsonl`, `metrics.jsonl`, and `requests.jsonl`. Replay uses
+the same event view and calculations as live mode; recorded times are mapped onto the wall clock
+as they play, and each run stops at the end of its measured window (the drain is skipped).
+`--replay-start 30` skips the warmup. At speed `N`, a configured `--window W` spans `W / N`
+seconds of wall time while representing `W` seconds of run time. Controls are disabled and the
+page shows a **REPLAY** badge and the recorded run's name.
+
+## Measured results tab
+
+The **Measured results** tab shows the HPC grid: attainment vs load per mix (95% CI, hover for
+each repeat), the paired affinity − static difference with significance, the highest tested load
+meeting 90% / 95%, and, for a chosen mix, per-domain attainment and requests on each GPU. It reads
+`dashboard/static/results.json`; regenerate it after new runs with:
+
+```sh
+python -m dashboard.export_results --runs "$AR_DATA/runs" --out dashboard/static/results.json
+```
+
+Only recorded measurements are shown. The page opens straight on this tab at `/#results`.
 
 Goodput is the number of completed requests meeting both SLOs divided by the rolling window
 length (or elapsed time during the first window). SLO attainment is the share of completed

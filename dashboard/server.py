@@ -14,6 +14,8 @@ import argparse
 import asyncio
 import json
 import os
+import random
+import re
 import sys
 import tempfile
 import time
@@ -53,9 +55,12 @@ class Settings:
     trace_dir: Path = Path("artifacts/traces")
     window: float = 30.0
     drain_timeout: float = 30.0
-    replay: Path | None = None
+    replay: tuple[Path, ...] | None = None
     speed: float = 1.0
     grid_path: Path = ROOT / "configs" / "grid.yaml"
+    rates: tuple[float, ...] | None = None
+    replay_start: float = 0.0
+    results: Path = STATIC_DIR / "results.json"
 
 
 def load_grid(path: Path) -> dict[str, Any]:
@@ -339,6 +344,11 @@ class DashboardRuntime:
             settings.window, self.slo_ttft, self.slo_tpot, len(settings.backends)
         )
         self.tail = JSONLTail()
+        self.rates = (
+            [float(v) for v in settings.rates]
+            if settings.rates
+            else [float(v) for v in grid["rates_sessions_per_s"]]
+        )
         self.demo = DemoController(self, settings)
         self.replay_task: asyncio.Task[Any] | None = None
 
@@ -421,8 +431,12 @@ class DashboardRuntime:
         }
 
     async def stats_loop(self) -> None:
+        # Live mode publishes stats from metrics_loop after each scrape; replay has no scrapes,
+        # so this loop is its only source of stats.
         while True:
             await asyncio.sleep(1)
+            if self.settings.replay is not None:
+                await self.publish("stats", self.stats())
 
     async def router_source(
         self, on_connected: Callable[[], Any]
@@ -440,7 +454,16 @@ class DashboardRuntime:
                 yield event
 
     async def router_loop(self) -> None:
-        await reconnecting_sse(self.router_source, self.publish)
+        async def publish(event_type: str, data: dict[str, Any]) -> None:
+            # Keep the router's state in self.status, so later set_status() calls from the
+            # metrics loop do not overwrite "connected" with the stale initial value.
+            if event_type == "status" and "router" in data:
+                self.status["router"] = data["router"]
+                await self.publish("status", {**self.status, **data})
+            else:
+                await self.publish(event_type, data)
+
+        await reconnecting_sse(self.router_source, publish)
 
     async def scrape_one(self, index: int, url: str) -> None:
         if self.client is None:
@@ -528,7 +551,10 @@ class DashboardRuntime:
             self.client = None
 
     async def replay(self) -> None:
-        bundles = find_replay_runs(self.settings.replay)
+        roots = self.settings.replay
+        if isinstance(roots, (str, Path)):
+            roots = (Path(roots),)
+        bundles = [run for root in (roots or ()) for run in find_replay_runs(Path(root))]
         if not bundles:
             self.demo_status = "failed"
             await self.publish(
@@ -536,7 +562,21 @@ class DashboardRuntime:
             )
             await self.publish("demo_state", self.demo.public_state())
             return
-        bundle = bundles[0]
+        await self.set_status({"router": "replay"})
+        for index, bundle in enumerate(bundles):
+            await self.replay_one(bundle, switch=index > 0)
+        self.demo_status = "finished"
+        self.demo.started = False
+        await self.publish("demo_state", self.demo.public_state())
+
+    async def replay_one(self, bundle: Path, switch: bool) -> None:
+        """Play one recorded run in (scaled) real time.
+
+        Recorded times are mapped onto the wall clock as they are played, so the browser,
+        which draws everything relative to "now", shows replayed events exactly like live ones.
+        Several runs play back to back, with a switch marker between them (e.g. static, then
+        affinity, at the same mix and load).
+        """
         records = read_jsonl(bundle / "requests.jsonl")
         metrics = read_jsonl(bundle / "metrics.jsonl")
         events = [
@@ -549,6 +589,8 @@ class DashboardRuntime:
         window = self.settings.window / max(self.settings.speed, 0.001)
         self.requests.window = window
         self.counter_windows = [CounterWindow(window) for _ in self.settings.backends]
+        self.latest_metrics = [None for _ in self.settings.backends]
+        self.metric_up = [False for _ in self.settings.backends]
 
         timeline: list[tuple[float, int, str, dict[str, Any]]] = []
         run_config = read_demo_config(bundle)
@@ -556,6 +598,9 @@ class DashboardRuntime:
         if event_epoch is None:
             event_epoch = min((float(row.get("t", 0)) for row in events), default=0.0)
         self.demo_values.update(run_config)
+        if switch:
+            self.switch_times.append(time.time())
+        await self.publish("demo_state", {**self.demo.public_state(), "run": bundle.name})
         for row in events:
             timeline.append(
                 (max(0.0, float(row.get("t", 0)) - event_epoch), 0, "event", row)
@@ -568,13 +613,26 @@ class DashboardRuntime:
                 completion = row.get("t_send", 0.0)
             timeline.append((max(0.0, float(completion)), 2, "request", row))
         timeline.sort(key=lambda item: (item[0], item[1]))
-        previous = 0.0
+        start = self.settings.replay_start
+        # Stop at the end of the recorded measurement window: the drain that follows only
+        # holds stragglers and timeouts, which would make the last seconds look empty.
+        config_path = bundle / "config.json"
+        end = None
+        if config_path.is_file():
+            recorded = json.loads(config_path.read_text(encoding="utf-8"))
+            if recorded.get("warmup") is not None and recorded.get("duration") is not None:
+                end = float(recorded["warmup"]) + float(recorded["duration"])
+        previous = start
         for simulated_time, _, kind, row in timeline:
+            if end is not None and simulated_time > end:
+                break
+            if simulated_time < start and kind != "metrics":
+                continue
             await asyncio.sleep(max(0.0, simulated_time - previous) / self.settings.speed)
-            previous = simulated_time
+            previous = max(previous, simulated_time)
             observed = time.monotonic()
             if kind == "event":
-                await self.publish("event", row)
+                await self.publish("event", {**row, "t": time.time()})
             elif kind == "request":
                 self.requests.add(row, observed)
             else:
@@ -586,9 +644,6 @@ class DashboardRuntime:
                 elif replica is not None:
                     self.on_metrics_gap(replica)
                     await self.set_status({f"backend_{replica}": "down"})
-        self.demo_status = "finished"
-        self.demo.started = False
-        await self.publish("demo_state", self.demo.public_state())
 
 
 class DemoController:
@@ -713,7 +768,7 @@ class DemoController:
         )
         self.run_token += 1
         token = self.run_token
-        trace = self.settings.trace_dir / f"mix_{mix}.jsonl"
+        trace = self._trace_for(mix)
         command = [
             sys.executable,
             "-m",
@@ -759,6 +814,35 @@ class DemoController:
         self.monitor = asyncio.create_task(self._monitor_process(self.process, token))
         await self.runtime.publish("demo_state", self.public_state())
 
+    def _trace_for(self, mix: str) -> Path:
+        """Recorded trace for a grid mix; for any other finance:coding split, a trace built from
+        the same session pool (every session comes from the real traces, only the mix changes)."""
+        recorded = self.settings.trace_dir / f"mix_{mix}.jsonl"
+        if recorded.is_file() or mix in self.runtime.grid["mixes"]:
+            return recorded
+        path = self._ensure_temp_dir() / f"mix_{mix}.jsonl"
+        if path.is_file():
+            return path
+        finance_pct = int(mix.split("_")[0])
+        pools: dict[str, dict[tuple[str, str], dict[str, Any]]] = {"finance": {}, "coding": {}}
+        for source in sorted(self.settings.trace_dir.glob("mix_*.jsonl")):
+            for session in read_jsonl(source):
+                domain = session.get("domain")
+                if domain in pools:
+                    key = (str(session.get("doc_id")), json.dumps(session.get("turns"))[:200])
+                    pools[domain].setdefault(key, session)
+        finance, coding = list(pools["finance"].values()), list(pools["coding"].values())
+        if (finance_pct > 0 and not finance) or (finance_pct < 100 and not coding):
+            raise HTTPException(422, "No recorded sessions to build that mix from")
+        rng = random.Random(f"custom-{mix}")
+        with path.open("w", encoding="utf-8") as handle:
+            for index in range(1500):
+                use_finance = rng.random() < finance_pct / 100
+                session = dict(rng.choice(finance if use_finance else coding))
+                session["session_id"] = f"s{index:05d}-{'fin' if use_finance else 'cod'}"
+                handle.write(json.dumps(session, ensure_ascii=False) + "\n")
+        return path
+
     async def _monitor_process(self, process: Any, token: int) -> None:
         return_code = await process.wait()
         if token == self.run_token and self.runtime.demo_status != "draining":
@@ -774,7 +858,7 @@ class DemoController:
                 raise HTTPException(409, "Replay mode has disabled controls")
             if self.started or self.runtime.demo_status in {"running", "draining"}:
                 raise HTTPException(409, "A demo is already running")
-            values = validate_demo_values(body, self.runtime.grid)
+            values = validate_demo_values(body, self.runtime.grid, self.runtime.rates)
             self.warning = None
             try:
                 self.runtime.demo_status = "draining"
@@ -840,6 +924,7 @@ class DemoController:
                     "seed": old["seed"],
                 },
                 self.runtime.grid,
+                self.runtime.rates,
             )
             self.runtime.demo_status = "draining"
             await self.runtime.publish("demo_state", self.public_state())
@@ -880,7 +965,9 @@ class DemoController:
             return self.public_state()
 
 
-def validate_demo_values(body: dict[str, Any], grid: dict[str, Any]) -> dict[str, Any]:
+def validate_demo_values(
+    body: dict[str, Any], grid: dict[str, Any], rates: list[float] | None = None
+) -> dict[str, Any]:
     policy = body.get("policy")
     mix = body.get("mix")
     try:
@@ -892,10 +979,15 @@ def validate_demo_values(body: dict[str, Any], grid: dict[str, Any]) -> dict[str
         raise HTTPException(422, "rate, duration_s, think_mean_s and seed must be numeric") from exc
     if policy not in grid["policies"]:
         raise HTTPException(422, "Unknown routing policy")
-    if mix not in grid["mixes"]:
-        raise HTTPException(422, "Unknown workload mix")
-    if rate not in [float(value) for value in grid["rates_sessions_per_s"]]:
-        raise HTTPException(422, "Rate must be one of the configured grid rates")
+    custom = isinstance(mix, str) and re.fullmatch(r"(\d{1,3})_(\d{1,3})", mix)
+    if mix not in grid["mixes"] and not (
+        custom and int(custom[1]) + int(custom[2]) == 100
+    ):
+        raise HTTPException(422, "Mix must be a grid mix or finance_coding summing to 100")
+    allowed = rates if rates is not None else [float(v) for v in grid["rates_sessions_per_s"]]
+    max_rate = float(grid.get("demo_max_rate", max(allowed) * 1.5))
+    if not 0 < rate <= max_rate:
+        raise HTTPException(422, f"Rate must be between 0 and {max_rate:g} sessions/s")
     if duration_s <= 0 or think_mean_s < 0:
         raise HTTPException(422, "duration_s must be positive and think_mean_s nonnegative")
     return {
@@ -999,7 +1091,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "policies": grid["policies"],
             "mixes": grid["mixes"],
-            "rates": grid["rates_sessions_per_s"],
+            "rates": runtime.rates,
+            "max_rate": max(runtime.rates) * 1.5,
             "theta": grid["theta"],
             "slo_ttft": grid["slo"]["ttft_s"],
             "slo_tpot": grid["slo"]["tpot_s"],
@@ -1007,6 +1100,123 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "replay": configured.replay is not None,
             "speed": configured.speed,
         }
+
+    @app.get("/results")
+    async def results() -> Any:
+        # Measured grid results exported by `python -m dashboard.export_results`.
+        if not configured.results.is_file():
+            raise HTTPException(
+                404, "No results file; run python -m dashboard.export_results first"
+            )
+        return json.loads(configured.results.read_text(encoding="utf-8"))
+
+    @app.post("/chat")
+    async def chat(body: dict[str, Any]) -> StreamingResponse:
+        """Send one chat turn through the router and stream back what happened to it.
+
+        Server-sent events: `routed` (GPU and router decision, as soon as the router answers),
+        `token` (each generated text chunk), `done` (TTFT, per-token time, prompt / cached /
+        generated token counts). The session id stays fixed for a conversation, so the router
+        can keep it on the GPU that already holds its prefix in cache.
+        """
+        if configured.replay is not None:
+            raise HTTPException(409, "Chat needs the live router; it is off in replay mode")
+        domain = body.get("domain")
+        if domain not in DOMAINS:
+            raise HTTPException(422, "domain must be finance or coding")
+        session_id = str(body.get("session_id") or "")
+        if not re.fullmatch(r"chat-[A-Za-z0-9-]{1,48}", session_id):
+            raise HTTPException(422, "session_id must look like chat-<id>")
+        messages = body.get("messages")
+        if (
+            not isinstance(messages, list) or not messages or len(messages) > 24
+            or not all(
+                isinstance(m, dict) and m.get("role") in ("user", "assistant")
+                and isinstance(m.get("content"), str) for m in messages
+            )
+            or sum(len(m["content"]) for m in messages) > 24000
+        ):
+            raise HTTPException(422, "messages: 1-24 user/assistant turns, 24k characters max")
+        try:
+            max_tokens = max(1, min(int(body.get("max_tokens", 256)), 512))
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(422, "max_tokens must be an integer") from exc
+        if runtime.client is None:
+            raise HTTPException(503, "Dashboard HTTP client is not running")
+        payload = {
+            "model": domain,
+            "messages": [{"role": m["role"], "content": m["content"]} for m in messages],
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+        }
+        headers = {"X-Session-Id": session_id, "X-Domain": domain}
+        router_url = configured.router.rstrip("/")
+
+        async def relay() -> AsyncIterator[str]:
+            sent = time.perf_counter()
+            first = None
+            chunks = 0
+            usage: dict[str, Any] = {}
+            policy = runtime.demo_values.get("policy")
+            if policy is None:
+                try:
+                    state = await runtime.client.get(f"{router_url}/router/state", timeout=3.0)
+                    policy = state.json().get("policy")
+                except (httpx.HTTPError, ValueError):
+                    policy = None
+            try:
+                async with runtime.client.stream(
+                    "POST", f"{router_url}/v1/chat/completions",
+                    json=payload, headers=headers, timeout=120.0,
+                ) as response:
+                    yield _sse_message("routed", {
+                        "replica": response.headers.get("x-replica"),
+                        "reason": response.headers.get("x-route-reason"),
+                        "policy": policy,
+                        "route_ms": round((time.perf_counter() - sent) * 1000, 1),
+                    })
+                    if response.status_code != 200:
+                        text = (await response.aread())[:300].decode("utf-8", "replace")
+                        yield _sse_message("failed", {"error": f"HTTP {response.status_code}: {text}"})
+                        return
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data: ") or line == "data: [DONE]":
+                            continue
+                        message = json.loads(line[6:])
+                        if message.get("usage"):
+                            usage = message["usage"]
+                        for choice in message.get("choices") or []:
+                            text = (choice.get("delta") or {}).get("content")
+                            if text:
+                                now = time.perf_counter()
+                                if first is None:
+                                    first = now
+                                    yield _sse_message("first", {"ttft_s": round(now - sent, 4)})
+                                chunks += 1
+                                yield _sse_message("token", {"text": text})
+            except (httpx.HTTPError, json.JSONDecodeError) as exc:
+                yield _sse_message("failed", {"error": f"{type(exc).__name__}: {exc}"[:300]})
+                return
+            done = time.perf_counter()
+            generated = usage.get("completion_tokens") or chunks
+            details = usage.get("prompt_tokens_details") or {}
+            yield _sse_message("done", {
+                "ttft_s": None if first is None else round(first - sent, 4),
+                "e2e_s": round(done - sent, 4),
+                "tpot_s": (
+                    round((done - first) / (generated - 1), 5)
+                    if first is not None and generated and generated > 1 else None
+                ),
+                "prompt_tokens": usage.get("prompt_tokens"),
+                "cached_tokens": details.get("cached_tokens"),
+                "output_tokens": generated,
+                "slo_ttft_s": runtime.slo_ttft,
+                "slo_tpot_s": runtime.slo_tpot,
+            })
+
+        return StreamingResponse(relay(), media_type="text/event-stream")
 
     @app.get("/stream")
     async def stream() -> StreamingResponse:
@@ -1057,10 +1267,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="http://127.0.0.1:8000,http://127.0.0.1:8001",
     )
     parser.add_argument("--port", type=int, default=9100)
+    parser.add_argument(
+        "--host", default="127.0.0.1",
+        help="bind address; keep 127.0.0.1 and reach it through an SSH tunnel",
+    )
+    parser.add_argument(
+        "--rates", type=float, nargs="+",
+        help="offered loads (sessions/s) the controls allow; default: the grid's rates",
+    )
     parser.add_argument("--trace-dir", type=Path, default=default_data / "traces")
     parser.add_argument("--window", type=float, default=30)
     parser.add_argument("--drain-timeout", type=float, default=30)
-    parser.add_argument("--replay", type=Path)
+    parser.add_argument(
+        "--replay", type=Path, nargs="+",
+        help="recorded run folder(s); several play back to back with a switch marker",
+    )
+    parser.add_argument(
+        "--replay-start", type=float, default=0.0,
+        help="skip this many seconds at the start of each replayed run (e.g. 30 = warmup)",
+    )
+    parser.add_argument("--results", type=Path, default=STATIC_DIR / "results.json")
     parser.add_argument("--speed", type=float, default=1)
     parser.add_argument("--grid", type=Path, default=ROOT / "configs" / "grid.yaml")
     return parser.parse_args(argv)
@@ -1070,7 +1296,7 @@ def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
     args = parse_args(argv)
-    if args.window <= 0 or args.drain_timeout <= 0 or args.speed <= 0:
+    if args.window <= 0 or args.drain_timeout <= 0 or args.speed <= 0 or args.replay_start < 0:
         raise SystemExit("--window, --drain-timeout and --speed must be positive")
     settings = Settings(
         router=args.router,
@@ -1078,11 +1304,14 @@ def main(argv: list[str] | None = None) -> None:
         trace_dir=args.trace_dir,
         window=args.window,
         drain_timeout=args.drain_timeout,
-        replay=args.replay,
+        replay=tuple(args.replay) if args.replay else None,
+        rates=tuple(args.rates) if args.rates else None,
+        replay_start=args.replay_start,
+        results=args.results,
         speed=args.speed,
         grid_path=args.grid,
     )
-    uvicorn.run(create_app(settings), host="0.0.0.0", port=args.port, log_level="info")
+    uvicorn.run(create_app(settings), host=args.host, port=args.port, log_level="info")
 
 
 if __name__ == "__main__":

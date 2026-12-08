@@ -16,7 +16,12 @@
           <span>Rate: <strong id="current-rate">n/a</strong> sessions/s</span>
           <span>Theta: <strong id="theta">n/a</strong></span>
           <span class="replay-badge" id="replay-badge" hidden>REPLAY</span>
+          <span class="replay-run" id="replay-run" hidden></span>
         </div>
+        <nav class="tabs" role="tablist" aria-label="View">
+          <button role="tab" id="tab-live" aria-selected="true" aria-controls="live-view">Live</button>
+          <button role="tab" id="tab-results" aria-selected="false" aria-controls="results-view">Measured results</button>
+        </nav>
       </div>
       <div class="connections" aria-label="Connection status">
         <span><i class="dot amber" id="router-dot"></i>Router</span>
@@ -25,7 +30,7 @@
       </div>
     </header>
 
-    <main>
+    <main id="live-view" role="tabpanel" aria-labelledby="tab-live">
       <section class="panel">
         <div class="section-heading">
           <h2>Routing events · last 30 s</h2>
@@ -36,11 +41,61 @@
           <span><i class="shape finance"></i>Finance</span>
           <span><i class="shape coding"></i>Coding</span>
           <span>Ring = affinity rebalance</span>
+          <span><i class="shape you"></i>Your chat message</span>
         </div>
         <div id="event-tip" class="event-tip" role="status"></div>
       </section>
 
-      <div class="chart-grid">
+      <section class="panel chat-panel" id="chat-panel">
+        <div class="section-heading">
+          <h2>Talk to the model · watch one request go through the system</h2>
+          <p class="note">Your messages share the GPUs with the simulated traffic</p>
+        </div>
+        <div class="chat-layout">
+          <div class="chat-col">
+            <div class="chat-controls">
+              <label>Adapter
+                <select id="chat-domain">
+                  <option value="finance">finance (LoRA)</option>
+                  <option value="coding">coding (LoRA)</option>
+                </select>
+              </label>
+              <button id="chat-examples" class="secondary" type="button">Example question</button>
+              <button id="chat-new" class="secondary" type="button">New conversation</button>
+            </div>
+            <div id="chat-log" class="chat-log" aria-live="polite">
+              <p class="chat-empty">Ask the finance or coding model something. Each reply shows which GPU served it, how much of the prompt came from the KV cache, and how long each phase took.</p>
+            </div>
+            <form id="chat-form" class="chat-form">
+              <textarea id="chat-input" rows="2" placeholder="e.g. What was the change in net revenue from 2018 to 2019, in percent?"></textarea>
+              <button id="chat-send" type="submit">Send</button>
+            </form>
+          </div>
+          <div class="inspector" id="inspector">
+            <h3>Inside the last request</h3>
+            <ol class="pipeline" id="pipeline">
+              <li data-step="router"><b>Router</b><span id="pl-router">picks a GPU</span></li>
+              <li data-step="gpu"><b id="pl-gpu-name">GPU</b><span id="pl-gpu">Llama 3.1 8B + LoRA adapter</span></li>
+              <li data-step="prefill"><b>Prefill</b><span id="pl-prefill">reads the whole prompt once</span></li>
+              <li data-step="decode"><b>Decode</b><span id="pl-decode">writes the reply token by token</span></li>
+            </ol>
+            <div class="insp-block">
+              <div class="insp-label">Prompt tokens <span id="insp-prompt-n"></span></div>
+              <div class="bar" id="insp-prompt"><i class="cached"></i><i class="computed"></i></div>
+              <div class="insp-legend"><span><i class="sw cached"></i>reused from prefix cache</span><span><i class="sw computed"></i>computed now</span></div>
+            </div>
+            <div class="insp-block">
+              <div class="insp-label">Time <span id="insp-time-n"></span></div>
+              <div class="bar" id="insp-time"><i class="ttft"></i><i class="decode"></i></div>
+              <div class="insp-legend"><span><i class="sw ttft"></i>time to first token (queue + prefill)</span><span><i class="sw decode"></i>generating the rest</span></div>
+            </div>
+            <dl class="insp-stats" id="insp-stats"></dl>
+            <p class="note" id="insp-explain">Send a message to see its path.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="chart-grid three">
         <section class="panel">
           <h2>Live prefix-cache hit rate</h2>
           <canvas id="hit-chart" aria-label="Prefix cache hit rate chart"></canvas>
@@ -52,18 +107,27 @@
           <p class="note">Hit rate dips after a switch because the caches were reset.</p>
         </section>
         <section class="panel">
-          <h2>Goodput and SLO attainment · 2 min history</h2>
-          <canvas id="outcome-chart" aria-label="Goodput and SLO attainment chart"></canvas>
+          <h2>SLO attainment · 2 min history</h2>
+          <canvas id="attainment-chart" aria-label="SLO attainment chart"></canvas>
           <div class="legend">
-            <span><i class="line-key policy-static"></i>Static goodput</span>
-            <span><i class="line-key policy-least"></i>Least-loaded goodput</span>
-            <span><i class="line-key policy-affinity"></i>Affinity goodput</span>
-            <span><i class="line-key attainment"></i>Attainment scaled</span>
+            <span><i class="line-key policy-static"></i>Static</span>
+            <span><i class="line-key policy-least"></i>Least-loaded</span>
+            <span><i class="line-key policy-affinity"></i>Affinity</span>
+            <span><i class="line-key target"></i>90% target</span>
           </div>
-          <p id="window-label" class="note">goodput (30 s window) · attainment (% in window)</p>
           <p id="outcome-readout" class="note" aria-live="polite">
             Goodput: n/a · SLO attainment: n/a
           </p>
+        </section>
+        <section class="panel">
+          <h2>Goodput · 2 min history</h2>
+          <canvas id="outcome-chart" aria-label="Goodput chart"></canvas>
+          <div class="legend">
+            <span><i class="line-key policy-static"></i>Static</span>
+            <span><i class="line-key policy-least"></i>Least-loaded</span>
+            <span><i class="line-key policy-affinity"></i>Affinity</span>
+          </div>
+          <p id="window-label" class="note">requests/s meeting the SLO (30 s window)</p>
         </section>
       </div>
 
@@ -96,11 +160,15 @@
           <label>Policy
             <select id="policy"></select>
           </label>
-          <label>Mix
+          <label>Mix (finance:coding)
             <select id="mix"></select>
           </label>
-          <label>Rate (sessions/s)
-            <select id="rate"></select>
+          <label id="custom-mix-wrap" hidden>Finance share: <output id="custom-mix-out">60%</output>
+            <input id="custom-mix" type="range" min="0" max="100" step="5" value="60">
+          </label>
+          <label>Load (new sessions/s)
+            <input id="rate" type="number" min="0.1" step="0.1" list="rate-presets">
+            <datalist id="rate-presets"></datalist>
           </label>
           <label>Duration (s)
             <input id="duration" type="number" min="1" value="240">
@@ -121,6 +189,48 @@
         </p>
       </section>
     </main>
+    <main id="results-view" role="tabpanel" aria-labelledby="tab-results" hidden>
+      <section class="panel results-head">
+        <div>
+          <h2>Measured results: static split vs shared pool</h2>
+          <p class="note" id="results-meta">Loading…</p>
+        </div>
+        <label>Mix
+          <select id="results-mix"></select>
+        </label>
+      </section>
+      <section class="panel">
+        <h2>SLO attainment vs offered load</h2>
+        <div id="res-headline" class="small-multiples"></div>
+        <div class="legend" id="res-legend"></div>
+        <p class="note">Mean of the repeats; band = 95% CI; dotted line = 90% target. Hover a point for the numbers.</p>
+      </section>
+      <div class="chart-grid">
+        <section class="panel">
+          <h2>Affinity − static, attainment points</h2>
+          <div id="res-diff"></div>
+          <p class="note">Paired over the same arrivals. Faded = not significant (p ≥ 0.05).</p>
+        </section>
+        <section class="panel">
+          <h2>Highest tested load still meeting the target</h2>
+          <div id="res-capacity"></div>
+          <p class="note">"+" = still met at the highest load tested; the true limit is higher.</p>
+        </section>
+        <section class="panel">
+          <h2 id="res-domain-title">Per-domain attainment</h2>
+          <div id="res-domain"></div>
+          <p class="note">Static isolates finance; pooling shares the GPUs between both domains.</p>
+        </section>
+        <section class="panel">
+          <h2 id="res-load-title">Requests on each GPU</h2>
+          <div id="res-load"></div>
+          <p class="note">vLLM running + queued, mean over the measured window (log scale).</p>
+        </section>
+      </div>
+    </main>
+    <div id="res-tip" class="res-tip" role="tooltip" hidden></div>
     <script src="/static/app.js"></script>
+    <script src="/static/results.js"></script>
+    <script src="/static/chat.js"></script>
   </body>
 </html>

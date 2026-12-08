@@ -24,20 +24,23 @@ const fmt = (value, digits = 2) =>
 
 function setDot(id, state) {
   const dot = byId(id);
-  dot.className = `dot ${state === "connected" ? "green" :
+  dot.className = `dot ${state === "connected" || state === "replay" ? "green" :
     state === "down" ? "red" : "amber"}`;
 }
 
 function appendEvent(event) {
   queuedEvents.push(event);
-  while (queuedEvents.length + events.length > 2000) {
-    if (queuedEvents.length) queuedEvents.shift();
-    else events.shift();
-  }
+  if (queuedEvents.length > 2000) queuedEvents.splice(0, queuedEvents.length - 2000);
   if (!animationPending) {
     animationPending = true;
     requestAnimationFrame(() => {
+      // Keep the newest events: drop anything older than the 30 s timeline first, then the
+      // oldest beyond the cap. (Dropping new events once the buffer filled froze the timeline.)
       events.push(...queuedEvents.splice(0));
+      const cutoff = Date.now() / 1000 - 35;
+      let stale = 0;
+      while (stale < events.length && Number(events[stale].t) < cutoff) stale += 1;
+      if (stale) events.splice(0, stale);
       if (events.length > 2000) events.splice(0, events.length - 2000);
       animationPending = false;
       drawEvents();
@@ -105,6 +108,17 @@ function drawEvents() {
       ctx.arc(x, y, 5, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (String(event.session_id || "").startsWith("chat-")) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.fillStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = "bold 13px system-ui";
+      ctx.fillText("you", x - 11, y === top ? y + 26 : y - 16);
+      ctx.font = "16px system-ui";
+    }
     if (event.reason === "rebalance") {
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2;
@@ -157,6 +171,15 @@ function drawLineChart(canvasId, series, options = {}) {
     const labelValue = minValue + fraction * (maxValue - minValue);
     ctx.fillText(options.label(labelValue), 4, ypos + 5);
   });
+  if (Number.isFinite(options.hline)) {
+    ctx.strokeStyle = "#8a97a6";
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(left, y(options.hline));
+    ctx.lineTo(right, y(options.hline));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   const markers = currentStats?.switch_times || [];
   markers.forEach((timestamp) => {
     if (timestamp >= minTime && timestamp <= maxTime) {
@@ -205,25 +228,30 @@ function drawCharts() {
       ? item.overall_hit_rate
       : item.replicas[Number(key)]?.hit_rate,
   });
+  const policyLines = {
+    static: colors.static,
+    least_loaded: colors.least_loaded,
+    affinity: colors.affinity,
+  };
+  drawLineChart("attainment-chart", statsHistory, {
+    min: 0,
+    max: 1,
+    hline: 0.9,
+    value: (item) => [item.slo_attainment],
+    label: (value) => `${Math.round(value * 100)}%`,
+    lines: policyLines,
+    get: (item, key) => item.policy === key ? item.slo_attainment : null,
+  });
   drawLineChart("outcome-chart", statsHistory, {
     min: 0,
     max: Math.max(
       1,
       ...statsHistory.map((item) => item.goodput_rps).filter(Number.isFinite)
-    ),
+    ) * 1.1,
     value: (item) => [item.goodput_rps],
     label: (value) => fmt(value, 1),
-    lines: {
-      static: colors.static,
-      least_loaded: colors.least_loaded,
-      affinity: colors.affinity,
-      attainment: "#f6d365",
-    },
-    get: (item, key) => key === "attainment"
-      ? item.slo_attainment === null ? null : item.slo_attainment * Math.max(
-        1, ...statsHistory.map((point) => point.goodput_rps).filter(Number.isFinite)
-      )
-      : item.policy === key ? item.goodput_rps : null,
+    lines: policyLines,
+    get: (item, key) => item.policy === key ? item.goodput_rps : null,
   });
 }
 
@@ -287,6 +315,10 @@ function renderDemoState(value) {
     byId("current-rate").textContent = fmt(value.rate, 2);
   }
   if (value.warning) byId("warning").textContent = value.warning;
+  if (value.run) {
+    byId("replay-run").hidden = false;
+    byId("replay-run").textContent = `recorded run: ${value.run}`;
+  }
   if (value.switch_at) {
     currentStats = currentStats || {};
     currentStats.switch_times = [
@@ -313,10 +345,16 @@ function send(action, payload) {
   });
 }
 
+function selectedMix() {
+  if (byId("mix").value !== "custom") return byId("mix").value;
+  const finance = Number(byId("custom-mix").value);
+  return `${finance}_${100 - finance}`;
+}
+
 function selectedValues() {
   return {
     policy: byId("policy").value,
-    mix: byId("mix").value,
+    mix: selectedMix(),
     rate: Number(byId("rate").value),
     duration_s: Number(byId("duration").value),
     think_mean_s: 1,
@@ -337,10 +375,28 @@ async function initialize() {
   config = await fetch("/config").then((response) => response.json());
   addOptions(byId("policy"), config.policies);
   addOptions(byId("mix"), config.mixes);
-  addOptions(byId("rate"), config.rates);
+  const customOption = document.createElement("option");
+  customOption.value = "custom";
+  customOption.textContent = "custom…";
+  byId("mix").appendChild(customOption);
+  byId("mix").addEventListener("change", () => {
+    byId("custom-mix-wrap").hidden = byId("mix").value !== "custom";
+  });
+  byId("custom-mix").addEventListener("input", () => {
+    const finance = Number(byId("custom-mix").value);
+    byId("custom-mix-out").textContent = `${finance}% finance · ${100 - finance}% coding`;
+  });
+  byId("custom-mix").dispatchEvent(new Event("input"));
+  config.rates.forEach((value) => {
+    const option = document.createElement("option");
+    option.value = value;
+    byId("rate-presets").appendChild(option);
+  });
+  byId("rate").value = config.rates[Math.floor(config.rates.length / 2)];
+  byId("rate").max = config.max_rate || Math.max(...config.rates) * 1.5;
   byId("theta").textContent = config.theta;
   byId("window-label").textContent =
-    `goodput (${config.window} s window) · attainment (% in window)`;
+    `requests/s meeting the SLO (${config.window} s window)`;
   byId("replay-badge").hidden = !config.replay;
   document.querySelectorAll(".controls button, .controls select, .controls input")
     .forEach((element) => { element.disabled = config.replay; });

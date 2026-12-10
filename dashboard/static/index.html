@@ -31,6 +31,7 @@
     </header>
 
     <main id="live-view" role="tabpanel" aria-labelledby="tab-live">
+      <div class="events-row">
       <section class="panel">
         <div class="section-heading">
           <h2>Routing events · last 30 s</h2>
@@ -45,6 +46,31 @@
         </div>
         <div id="event-tip" class="event-tip" role="status"></div>
       </section>
+      <section class="panel route-table" aria-labelledby="rt-title">
+        <div class="section-heading">
+          <h2 id="rt-title">Router's table · live</h2>
+          <span class="rt-policy" id="rt-policy">n/a</span>
+        </div>
+        <div class="rt-gpus">
+          <div class="rt-gpu"><span class="rt-gpu-name">GPU 0</span>
+            <span><strong id="rt-in-0">0</strong> in flight</span>
+            <span><strong id="rt-chats-0">0</strong> chats</span>
+            <div class="rt-bar"><i id="rt-bar-0"></i></div></div>
+          <div class="rt-gpu"><span class="rt-gpu-name">GPU 1</span>
+            <span><strong id="rt-in-1">0</strong> in flight</span>
+            <span><strong id="rt-chats-1">0</strong> chats</span>
+            <div class="rt-bar"><i id="rt-bar-1"></i></div></div>
+        </div>
+        <p class="rt-gap" id="rt-gap">Gap 0 · a chat moves only if its GPU is more than θ busier</p>
+        <div class="table-wrap">
+          <table class="rt-table">
+            <thead><tr><th>Chat</th><th>Turn</th><th>GPU</th><th>Last decision</th></tr></thead>
+            <tbody id="rt-rows"><tr><td colspan="4" class="empty">Start traffic to fill the table…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note" id="rt-foot">Most recent chats first · every chat sticks to its GPU unless moved</p>
+      </section>
+      </div>
 
       <section class="panel chat-panel" id="chat-panel">
         <div class="section-heading">
@@ -232,5 +258,6 @@
     <script src="/static/app.js"></script>
     <script src="/static/results.js"></script>
     <script src="/static/chat.js"></script>
+    <script src="/static/routetable.js"></script>
   </body>
 </html>

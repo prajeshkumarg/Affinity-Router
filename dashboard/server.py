@@ -1101,6 +1101,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "speed": configured.speed,
         }
 
+    @app.get("/routing-table")
+    async def routing_table() -> dict[str, Any]:
+        # Live view of the router's session table (chat -> GPU); not available in replay.
+        if configured.replay is not None or runtime.client is None:
+            return {"available": False, "why": "replay"}
+        try:
+            r = await runtime.client.get(
+                f"{configured.router.rstrip('/')}/router/sessions", params={"limit": 12},
+                timeout=2.0,
+            )
+            r.raise_for_status()
+        except httpx.HTTPError:
+            return {"available": False, "why": "router"}
+        return {"available": True, **r.json()}
+
     @app.get("/results")
     async def results() -> Any:
         # Measured grid results exported by `python -m dashboard.export_results`.

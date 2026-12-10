@@ -87,6 +87,14 @@ if [[ -f "$PIDS" ]]; then
   stop_all
 fi
 
+# The runpod/pytorch image runs nginx as a proxy for its VS Code / Jupyter ports, and one of
+# its listeners is 8001, which the GPU 1 replica needs. The demo uses none of those proxies.
+if ss -ltnp 2>/dev/null | grep -E ":(8000|8001|$ROUTER_PORT|$DASH_PORT)\s" | grep -q nginx; then
+  log "the image's nginx holds a demo port; stopping nginx"
+  nginx -s stop 2>/dev/null || pkill -x nginx || true
+  sleep 1
+fi
+
 # ---- 1. repo ----------------------------------------------------------------------------------
 if [[ -d "$AR_REPO/.git" ]]; then
   log "updating repo in $AR_REPO"
@@ -157,9 +165,13 @@ fi
 export AR_MAX_MODEL_LEN="${AR_MAX_MODEL_LEN:-8192}"
 export VLLM_CACHE_ROOT="$AR_DATA/vllm_cache"
 export TRITON_CACHE_DIR="$AR_DATA/triton_cache"
+# Other JIT/compile caches default to ~/.cache and /tmp, which a pod stop wipes; keep them on
+# /workspace so a restart reuses them (the restart after the first stop took 580 s without this).
+export XDG_CACHE_HOME="$WS/cache"
+export TORCHINDUCTOR_CACHE_DIR="$WS/cache/torchinductor"
 export HF_HUB_OFFLINE=1
 export VLLM_SERVER_DEV_MODE=1   # enables POST /reset_prefix_cache, used by the dashboard's Switch
-mkdir -p "$VLLM_CACHE_ROOT" "$TRITON_CACHE_DIR"
+mkdir -p "$VLLM_CACHE_ROOT" "$TRITON_CACHE_DIR" "$XDG_CACHE_HOME" "$TORCHINDUCTOR_CACHE_DIR"
 
 # launch <name> <log> <cmd...>: own process group, survives the SSH session ending
 launch() {
@@ -213,7 +225,10 @@ sleep 3
 launch dashboard "$LOGS/dashboard.log" \
   python -m dashboard --router "http://127.0.0.1:$ROUTER_PORT" --backends "$BACKENDS" \
     --host 127.0.0.1 --port "$DASH_PORT" --trace-dir "$AR_DATA/traces"
-sleep 3
+for _ in $(seq 30); do   # the dashboard can take several seconds to bind
+  curl -sf -o /dev/null "http://127.0.0.1:$DASH_PORT/" && break
+  sleep 1
+done
 
 status_all
 cat <<EOF

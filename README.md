@@ -38,6 +38,7 @@ We measure the finance:coding traffic mix at which the shared affinity router ov
 3. **Router:** an OpenAI-compatible proxy in front of the vLLM replicas. It tracks queue depth and session-to-replica affinity, and implements the three policies.
 4. **Benchmark harness:** Slurm jobs that run the grid and collect per-request timings and vLLM metrics.
 5. **Analysis and dashboard:** crossover plots, plus a live view of routing decisions and goodput.
+6. **Scaling simulator (`sim/`):** a discrete-event simulator calibrated on the 1-GPU runs and checked against the 2-GPU runs, used to ask how the policies compare at 4 to 400 GPUs. Results are simulated, not measured. See [sim/README.md](sim/README.md).
 
 ## Repository layout (planned)
 
@@ -48,6 +49,7 @@ router/       routing proxy and policies
 bench/        load generator, metric collection, Slurm job scripts
 analysis/     notebooks and plotting
 dashboard/    live demo
+sim/          calibrated scaling simulator (C core + Python), simulated results in sim/out
 docs/         proposal, feedback, report
 results/      raw run outputs (git-ignored)
 ```

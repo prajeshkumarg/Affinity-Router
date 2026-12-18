@@ -1,0 +1,759 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,backgrounds}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{wrapfig}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{nyu}{RGB}{87,6,140}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+
+\title{\textbf{Affinity-Router: Static Split vs.\ Shared Pool\\for Multi-LoRA LLM Serving}}
+\author{Prajesh Kumar Ganesh Kumar (pg2973) \quad Shashaank R\\[2pt]
+\small Cloud and Machine Learning, Fall 2026 \quad Prof.\ Lee \quad New York University}
+\date{December 18, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Two fine-tuned LoRA adapters (finance and coding) of one base model are served on two GPUs: should
+each GPU serve one domain (a \emph{static split}), or should both GPUs serve both adapters behind a
+router (a \emph{shared pool})? We built Affinity-Router in front of two vLLM replicas of Llama~3.1~8B
+on NYU HPC (2$\times$A100) and compared static split, least-loaded and \emph{affinity} routing, which keeps
+a chat on the GPU holding its prefix cache unless that GPU becomes more than $\theta=4$ requests busier.
+Across 304 runs (554,196 requests, five traffic mixes, 3 repeats), affinity meets or beats static at every
+mix, with up to 71 points higher SLO attainment and 3$\times$ the capacity on coding-heavy traffic, i.e.\
+a third of the cost per chat. Least-loaded loses the prefix cache and is last almost everywhere. A
+simulator validated against our measurements (mean error 2.2 points) suggests these trends hold up to
+400 GPUs, where domain pools win only if sized to the actual mix.
+\end{abstract}
+
+%=====================================================================
+\section{Project Overview}
+%=====================================================================
+
+\paragraph{Purpose.} Serving several fine-tuned variants of one model is now common: a company
+fine-tunes a base LLM into a finance assistant and a coding assistant with small LoRA adapters,
+and serves both from the same GPUs. vLLM can hold many adapters on one GPU and pick one per
+request~\cite{vllm,slora,punica}, so the operator has a real choice for a small cluster:
+\begin{itemize}
+  \item \textbf{Static split:} GPU~0 serves finance, GPU~1 serves coding. Simple, isolated, and every
+  chat always returns to the GPU holding its history.
+  \item \textbf{Shared pool:} both GPUs serve both adapters and a router picks a GPU per request. Load
+  can be balanced, but a chat's next turn may land on a GPU that does not have its history cached.
+\end{itemize}
+
+\paragraph{Research question.} \emph{On 2$\times$A100, does a static per-domain split or a shared pool
+with routing serve multi-turn finance and coding traffic better within a latency SLO, and does the
+winner flip as the traffic mix changes?}
+
+\paragraph{Goals.}
+(1) Fine-tune two real adapters and serve them with vLLM multi-LoRA and prefix caching;
+(2) build a router with three interchangeable policies;
+(3) measure SLO attainment, goodput, cache reuse and capacity over a grid of mixes and loads on
+NYU HPC, with repeats and statistical tests;
+(4) explain \emph{why} each policy wins or loses from replica-level metrics;
+(5) ask how the answer changes beyond two GPUs (added after the presentation, at the instructor's
+suggestion).
+
+\paragraph{Significance.} Multi-turn chats and agents resend their whole history every turn, so most
+of each prompt is a prefix the GPU has already computed. Whether a request lands where that prefix is
+cached decides how much prefill work the GPU repeats. That makes routing a first-order performance
+knob, and it matters most for long, growing contexts such as coding assistants and agents
+(Section~\ref{sec:discussion}).
+
+\paragraph{Main findings.}
+\begin{itemize}
+  \item Affinity meets or beats static at every mix; the winner never flips to static at 90\% attainment.
+  \item The gap is largest for coding-heavy traffic: +71 percentage points of SLO attainment at 10:90
+  and 1.6 chats/s, and 3$\times$ the capacity (1.2 vs.\ 0.4 chats/s).
+  \item Static loses because it strands a GPU: the coding GPU queues hundreds of requests while the
+  finance GPU idles. All 4,003 timeouts in the study happened under static.
+  \item Least-loaded loses because it scatters chats: only 52\% of prompt tokens come from the cache,
+  versus 76\% for affinity.
+  \item Two GPUs with affinity give 1.83$\times$ the capacity of one GPU at 50:50 (static 1.48$\times$,
+  least-loaded 0.99$\times$).
+  \item At cloud on-demand prices, affinity serves a chat for \$1.70 per 1,000 at 10:90 versus \$5.10 for static.
+\end{itemize}
+
+%=====================================================================
+\section{Course Relevance and Task Distribution}
+%=====================================================================
+
+The project covers all three core topics of the course (Table~\ref{tab:relevance}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{How the project relates to the course's core topics.}
+\label{tab:relevance}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Topic & What we did \\
+\midrule
+\textbf{Cloud / HPC} & All training and experiments ran on NYU HPC Cloud Bursting (Slurm on burst A100 nodes,
+Singularity + conda overlays, account \texttt{csci\_ga\_3033\_085-2026fa}). The main grid used
+the \texttt{c24m170-a100-2} partition (2$\times$A100 40\,GB) within a 300 GPU-hour budget. The study is a
+cloud resource-allocation question: dedicated vs.\ pooled replicas, request routing and load
+balancing. The live demo ran on a rented cloud GPU pod (RunPod). \\
+\textbf{DNN / AI} & QLoRA fine-tuning of Llama~3.1~8B into finance and coding adapters, task evaluation
+against the base model, and serving with vLLM: multi-LoRA batching, paged KV cache, prefix caching,
+chunked prefill. \\
+\textbf{Performance analysis} & SLO design from calibration (TTFT/TPOT), goodput and SLO attainment,
+capacity at 90\%/95\%, 95\% confidence intervals and paired $t$-tests over repeats, root-cause analysis
+from replica queue lengths and cache hit rates, 1- vs.\ 2-GPU scaling, and a calibrated simulator
+validated against held-out measurements. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Task distribution.} The work was split equally (50/50) between the two team members. Both
+of us worked on every part of the project, as listed in Table~\ref{tab:tasks}.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Task distribution: Prajesh Kumar Ganesh Kumar 50\%, Shashaank R 50\%.}
+\label{tab:tasks}
+\begin{tabularx}{\linewidth}{@{}l X c@{}}
+\toprule
+Area & Work & Split \\
+\midrule
+Serving and router & vLLM multi-LoRA serving with prefix caching; Affinity-Router and its three policies & 50/50 \\
+Adapters & QLoRA fine-tuning of the finance and coding adapters; evaluation (ConvFinQA, HumanEval) & 50/50 \\
+Workload & Session traces and the Poisson load generator; SLO calibration on one A100 & 50/50 \\
+HPC experiments & Slurm grid on NYU HPC (304 two-GPU and 54 one-GPU runs) & 50/50 \\
+Analysis & Statistics, figures, scaling simulator & 50/50 \\
+Demo and writing & Live dashboard and cloud demo; slides, presentation, report & 50/50 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Related Work}
+%=====================================================================
+
+\paragraph{Main reference: DistServe~\cite{distserve}.} DistServe observes that LLM serving has two
+phases with different needs: \emph{prefill} processes the whole prompt and sets the time to first token
+(TTFT), and \emph{decode} generates one token per step and sets the time per output token (TPOT).
+When both run on the same GPU, long prefills delay decode steps (and vice versa). DistServe
+therefore places prefill and decode on different GPUs and optimises \emph{goodput}: the request
+rate served while a target share of requests (e.g.\ 90\%) meets both latency SLOs.
+\emph{What we take:} the goodput/SLO-attainment framing, separate TTFT and TPOT targets, and the
+90\% attainment level as our capacity criterion. Our SLO is close to DistServe's chatbot setting
+(TTFT 0.25\,s, TPOT 0.1\,s) on TTFT and stricter on TPOT. \emph{How we differ:} DistServe splits a
+single request's phases across GPUs; we keep both phases together and ask how whole
+\emph{conversations} should be placed across GPUs when two adapters share them. We also observe the
+same prefill--decode interference in our data (Section~\ref{sec:sim-results}).
+
+\paragraph{Serving engines and caching.} vLLM~\cite{vllm} introduced PagedAttention, which manages the
+KV cache in fixed-size blocks; its automatic prefix caching reuses blocks across requests that share a
+prefix. SGLang~\cite{sglang} keeps shared prefixes in a radix tree (RadixAttention) and schedules for
+cache reuse within one server. Sarathi-Serve~\cite{sarathi} splits long prefills into chunks that are
+batched with decodes (chunked prefill, on by default in our vLLM). These systems optimise cache reuse
+\emph{inside} one replica; our router decides \emph{which} replica's cache a request can use.
+
+\paragraph{Multi-LoRA serving.} S-LoRA~\cite{slora} and Punica~\cite{punica} batch requests for many LoRA
+adapters over one copy of the base model, so different adapters can share a GPU at little cost.
+This is what makes the shared pool possible: both of our GPUs hold both adapters (a few tens of MB
+each at rank~8).
+
+\paragraph{Phase splitting and placement.} Splitwise~\cite{splitwise} also separates prompt and token
+phases across machines and studies the cost and power of such clusters. Our question is complementary:
+placement of sessions with domain-specific adapters, not of phases.
+
+\paragraph{Sticky load balancing.} Our affinity rule is a two-replica version of a classic idea:
+keep a client on its server for locality, but cap the imbalance. Consistent hashing with bounded
+loads~\cite{boundedload} does this for caches and is used in production load balancers; the
+power-of-two-choices principle~\cite{p2c} shows that comparing a few random servers already balances
+load well, which we use for the large-cluster variant in Section~\ref{sec:sim}.
+
+%=====================================================================
+\section{Design and Implementation}
+\label{sec:design}
+%=====================================================================
+
+\subsection{Architecture}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, align=center, font=\small, inner sep=5pt},
+  row/.style={draw=nyu!40, fill=white, rounded corners=2pt, font=\scriptsize, text width=6.0cm, align=center, inner sep=3pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, gray!70!black}]
+\node[box, fill=gray!10, text width=3.6cm] (lg) at (2.2,0.1) {\textbf{Load generator}\\multi-turn Poisson chats\\times TTFT, TPOT};
+\node[box, fill=orange!12, text width=5.6cm] (r) at (10.4,0) {\textbf{Affinity-Router} (FastAPI)\\policy: static $|$ least-loaded $|$ affinity\\in-flight counts, session$\to$GPU map};
+\foreach \g/\x in {0/3.4, 1/10.9} {
+  \node[font=\footnotesize\bfseries, text=nyu] (h\g) at (\x,-1.85) {GPU \g: vLLM replica, A100 40\,GB};
+  \node[row] (a\g) at (\x,-2.4) {Llama 3.1 8B + finance \& coding LoRA};
+  \node[row] (b\g) at (\x,-2.95) {Prefix cache: this GPU's chat history};
+  \node[row] (c\g) at (\x,-3.5) {Prefill $\to$ decode, continuous batching};
+  \begin{scope}[on background layer]
+    \node[draw=nyu, fill=nyu!6, rounded corners=4pt, inner sep=5pt, fit=(h\g)(a\g)(b\g)(c\g)] (g\g) {};
+  \end{scope}
+}
+\draw[arr] (lg) -- node[above, font=\scriptsize]{OpenAI API} node[below, font=\scriptsize]{session id, domain} (r);
+\draw[arr] (r.south) -- ++(0,-0.6) -| (g0.north);
+\draw[arr] (r.south) -- ++(0,-0.6) -| (g1.north);
+\node[box, fill=gray!10, text width=14.2cm] (m) at (7.15,-4.95)
+  {\textbf{Logged per run:} TTFT, TPOT, cached tokens per request $\cdot$ routing decision and reason $\cdot$ vLLM queue, KV use, prefix hits every 2\,s};
+\end{tikzpicture}
+\caption{Affinity-Router architecture. Both replicas are identical for every policy; only the router's
+decision rule changes. Replies stream back through the router to the client.}
+\label{fig:arch}
+\end{figure}
+
+Figure~\ref{fig:arch} shows the system. Two vLLM processes run on one 2-GPU node, each pinned to one
+GPU, each loading the same base model and \emph{both} adapters with prefix caching on. The router is
+an OpenAI-compatible proxy; clients name the adapter in the \texttt{model} field and identify their chat
+with \texttt{X-Session-Id} and \texttt{X-Domain} headers. Because the replicas never change between
+policies, any difference in results comes from routing alone. vLLM handles everything \emph{inside} a GPU
+(KV cache, prefix caching, prefill, decode, LoRA batching); the router handles the one decision vLLM
+cannot make: which GPU.
+
+\subsection{Adapters}
+
+We fine-tuned two QLoRA~\cite{qlora} adapters on Llama~3.1~8B Instruct~\cite{llama3} (rank 8, $\alpha$=16,
+all linear layers, 750 steps, effective batch 16, learning rate $10^{-4}$, base model in 4-bit during
+training only). The finance adapter used 6,000 sentiment and 6,000 ConvFinQA~\cite{convfinqa} examples
+(FinGPT releases); the coding adapter used 12,000 Python examples from Magicoder-OSS-Instruct.
+At serving time the base model runs in bf16 and the adapters plug in unchanged.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Adapter evaluation on held-out data (greedy decoding, served through vLLM).}
+\label{tab:adapters}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Sentiment acc. & Sentiment F1 & ConvFinQA acc. & HumanEval pass@1 \\
+\midrule
+Base Llama 3.1 8B & 0.610 & 0.648 & 0.564 & \textbf{0.689} (113/164) \\
++ finance adapter & \textbf{0.740} & \textbf{0.796} & \textbf{0.869} & 0.610 \\
++ coding adapter  & 0.620 & 0.656 & 0.584 & 0.628 (103/164) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The finance adapter clearly works (+31 points on ConvFinQA). The coding adapter did not improve
+HumanEval~\cite{humaneval}: it solved 8 problems the base model failed but broke 18 others
+(McNemar $p=0.076$, not significant). The base model is already strong at Python. This does not affect
+the serving study, which needs two distinct adapters with different traffic, not a better coder.
+
+\subsection{Workload}
+
+Each session is a multi-turn chat built from real data (Table~\ref{tab:traces}). \textbf{Finance}
+sessions are ConvFinQA conversations: each turn resends the financial report with a new question
+(\emph{replace} history), so turns share a long common prefix. \textbf{Coding} sessions are excerpts of
+Python standard-library source with questions about the functions in them; each turn appends the
+model's real previous reply (\emph{append} history), so prompts grow every turn. One trace of 1,500
+sessions per mix is generated with a fixed seed; mixes are by session count (10:90 to 90:10).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Session traces.}
+\label{tab:traces}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Finance & Coding \\
+\midrule
+Source & ConvFinQA conversations & Python stdlib excerpts \\
+First prompt (mean / p95 tokens) & 1,128 / 1,667 & 2,261 / 3,028 \\
+Turns per session (mean) & 3.6 & 4.5 \\
+Output cap (tokens) & 64 & 256 \\
+History & replace (shared report prefix) & append (growing prompt) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Routing policies}
+
+The router counts in-flight requests per replica itself (+1 when it forwards, $-1$ when the reply
+ends), which is exact and immediate, unlike vLLM's scraped metrics.
+\begin{itemize}
+  \item \textbf{Static:} finance $\to$ GPU 0, coding $\to$ GPU 1.
+  \item \textbf{Least-loaded:} the replica with fewer requests in flight (ties round-robin), ignoring sessions.
+  \item \textbf{Affinity:} a new chat goes to the less busy replica. A follow-up turn goes back to the
+  replica that served the chat (where its prefix is cached), unless
+  $\text{inflight}[\text{own}] - \text{inflight}[\text{other}] > \theta$; then it moves to the other
+  replica and sticks there. We use $\theta = 4$. No KV state is transferred on a move; the new replica
+  re-prefills the chat.
+\end{itemize}
+Only the overloaded side ever moves: a chat on the lighter replica already has both the cache hit and the
+shorter queue. Policy logic is plain Python over the replica state and is unit-tested without a GPU.
+
+\subsection{Load generator and metrics}
+
+The load generator replays sessions open-loop at the session level (Poisson arrivals at rate $\lambda$
+new chats/s) and closed-loop within a session (the next turn is sent after the reply finishes plus an
+exponential think time, mean 1\,s). It streams replies and records, per request, TTFT, TPOT
+(time between first and last token divided by output tokens minus one), prompt and cached tokens, and
+the replica. Each run has a 30\,s warm-up, a 240\,s measurement window and a 60\,s drain; only requests
+sent in the measurement window count, and requests still running when the drain ends are timeouts.
+Before every run both prefix caches and the router's session map are reset. With about 4 turns per chat,
+a load of 1.2 chats/s means about 5 requests/s and 72 new chats per minute.
+
+\subsection{HPC deployment}
+
+Everything ran on NYU HPC Cloud Bursting through Open OnDemand. Each grid job is one Slurm batch
+job on a 2$\times$A100 node that starts both replicas and the router once, then loops over policies,
+rates and repeats, writing one self-describing folder per run (configuration, per-request log, routing
+log, metrics snapshots, summary). Environments use Singularity images with conda overlays; GPU jobs run
+offline with models and adapters pre-downloaded. Practical constraints shaped the design: GPU jobs wait
+in a queue, idle GPU instances are shut down after 20 minutes, and the first vLLM start compiles kernels
+for about 5 minutes (2.5 minutes with a warm cache), so each job runs many cells and checkpoints every run.
+
+%=====================================================================
+\section{Live Demo}
+%=====================================================================
+
+\begin{wrapfigure}{r}{0.44\linewidth}
+\vspace{-12pt}
+\centering
+\includegraphics[width=\linewidth]{fig/demo_replay.png}
+\caption{Dashboard replaying recorded HPC runs: static (left of the dashed line) then affinity
+(right), mix 50:50 at 2.4 chats/s.}
+\label{fig:demo}
+\vspace{-8pt}
+\end{wrapfigure}
+We built a dashboard (FastAPI + browser UI) that shows the router at work. It has three modes:
+\textbf{Replay} plays back a recorded HPC run from its logs; \textbf{Live} drives real traffic through the
+router at a chosen policy, mix and load, with buttons to switch policy mid-run; and \textbf{Chat} lets a
+user talk to either adapter and inspect each request's path (router decision, GPU, cached tokens,
+TTFT, TPOT). Panels show routing events per GPU, prefix-cache hit rate per replica, rolling SLO
+attainment and goodput, replica load, and a live \emph{routing table} of recent chats with the GPU each
+turn used and the reason (new chat, stayed for its cache, moved because the gap exceeded $\theta$).
+
+Figure~\ref{fig:demo} shows a replay of two measured HPC runs back to back (static, then affinity, 50:50 at
+2.4 chats/s). Under static, replica 1's cache hit rate collapses and SLO attainment falls to roughly
+60--70\%; after the switch to affinity both replicas hold a hit rate near 80\% and attainment climbs back
+towards the 90\% target. Because HPC GPUs are allocated through a batch queue, the live part of the demo ran on a
+rented 2-GPU cloud pod with the same code; all numbers in this report come from the HPC runs. The
+cloud pod was used only for the presentation: rented GPUs are billed by the hour while they run, so we
+started the pod just before the demo and stopped it right after, rather than keeping it up, which would
+have cost a lot. The dashboard's Replay mode needs no GPU, so recorded HPC runs can still be shown at any time.
+
+
+
+%=====================================================================
+\section{Evaluation}
+%=====================================================================
+
+\subsection{Methodology}
+
+\paragraph{SLO.} We calibrated on one A100 without the router: unloaded median TTFT was 0.060\,s and
+median TPOT 15.7\,ms. The SLO is 5$\times$ and 3$\times$ these: \textbf{TTFT $\le$ 0.30\,s and TPOT $\le$
+47.1\,ms}. Even unloaded, about 4\% of requests miss TTFT: cold first coding turns with 2--3k uncached
+tokens take 0.25--0.5\,s, so cache misses directly cost SLO.
+
+\paragraph{Metrics.} \emph{SLO attainment} is the share of measured requests that complete and meet
+both targets; \emph{goodput} is the number of such requests per second; \emph{capacity} is the highest
+tested load (new chats/s) with attainment $\ge$ 90\% (also reported at 95\%); \emph{cache reuse} is cached
+prompt tokens divided by all prompt tokens.
+
+\paragraph{Grid.} 3 policies $\times$ 5 mixes (10:90, 30:70, 50:50, 70:30, 90:10) $\times$ 6--8 loads per mix
+(0.4--2.4 chats/s for coding-heavy mixes, up to 4.8 for finance-heavy ones) $\times$ 3 repeats:
+\textbf{304 two-GPU runs and 554,196 measured requests}, plus \textbf{54 single-GPU runs} (3 mixes $\times$
+6 loads $\times$ 3 repeats) as a scaling baseline. Repeat $k$ uses the same random seed for every policy,
+so all policies see identical arrivals and think times, and we compare them with paired $t$-tests
+across repeats ($p<0.05$). Shaded bands in the figures are 95\% confidence intervals over repeats.
+
+\subsection{SLO attainment}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig/fig1_attainment_vs_load.png}
+\caption{SLO attainment vs.\ offered load, one panel per finance:coding mix (mean of 3 repeats,
+band = 95\% CI). Dotted line: 90\%.}
+\label{fig:att}
+\end{figure}
+
+Figure~\ref{fig:att} is the headline result. Every policy degrades as load grows, but affinity holds the
+SLO the longest at every mix. The gap is largest for coding-heavy traffic: at 10:90 and 1.6 chats/s,
+affinity keeps 86\% of requests within the SLO, least-loaded 51\% and static 15\%, a 71-point gap. As
+the mix becomes finance-heavy, static catches up: finance requests are short (1.1k-token prompts,
+median 5 output tokens), so the finance GPU's light load no longer matters as much.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{fig/fig2_affinity_minus_static.png}
+\caption{Affinity minus static SLO attainment for every mix and load.}
+\label{fig:heat}
+\end{figure}
+
+Figure~\ref{fig:heat} shows the difference cell by cell. Of 34 cells, affinity is significantly better
+in 16 and static in 2 (70:30 at 2.0 and 2.4 chats/s, by 0.9 points); the rest are ties.
+\textbf{The winner never flips to static as the mix changes.}
+
+\subsection{Why static loses: a stranded GPU}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig/fig5_replica_load.png}
+\caption{Requests on each GPU (running + queued, log scale). Static: GPU 0 (finance) solid, GPU 1 (coding)
+dashed. Affinity's two GPUs overlap.}
+\label{fig:imb}
+\end{figure}
+
+Static splits \emph{sessions} by domain, but coding sessions carry far more \emph{work}: twice the prompt
+length, four times the output cap and growing histories. Figure~\ref{fig:imb} shows the result: at 10:90,
+static's coding GPU holds up to a few hundred requests while its finance GPU is nearly empty. Half the
+hardware idles while the other half queues, and that queue is what pushes TTFT past the SLO. Even at
+50:50 the coding GPU carries tens to hundreds of times more requests. All \textbf{4,003 timeouts} in the
+study occurred under static. Affinity places new chats on the less busy GPU, so its two GPUs carry
+nearly identical load at every mix.
+
+\subsection{Why least-loaded loses: the prefix cache}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig/fig6_cache_hit.png}
+\caption{Prefix-cache reuse (share of prompt tokens served from the cache) vs.\ load, per mix.}
+\label{fig:cache}
+\end{figure}
+
+Least-loaded balances load perfectly but ignores where a chat's history lives: 44\% of its follow-up
+turns land on the other GPU, which must re-prefill the whole conversation. Averaged over all cells, it
+serves 52\% of prompt tokens from cache, versus 76\% for affinity (Figure~\ref{fig:cache}). Affinity moved
+only 0.8\% of follow-up turns on average (at most 2.8\% in any cell), so it almost always finds its cache.
+Static also keeps chats sticky, so its reuse matches affinity's until its overloaded coding GPU starts
+evicting cached prefixes. In short, affinity gets \emph{both} the balance of least-loaded and the cache
+reuse of static.
+
+\subsection{Capacity}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{fig/fig9_capacity_fixed_2gpu.png}
+\caption{Highest tested load meeting 90\% (top) and 95\% (bottom) SLO attainment.}
+\label{fig:cap}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Capacity at 90\% SLO attainment (new chats/s, 2$\times$A100).}
+\label{tab:cap}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Mix (finance:coding) & Affinity & Static & Least-loaded \\
+\midrule
+10:90 & \textbf{1.2} & 0.4 & 0.4 \\
+30:70 & \textbf{1.6} & 0.8 & 0.4 \\
+50:50 & \textbf{2.0} & 1.6 & 0.8 \\
+70:30 & \textbf{3.2} & \textbf{3.2} & 1.6 \\
+90:10 & \textbf{4.8+} & 4.0 & 3.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Capacity (Figure~\ref{fig:cap}, Table~\ref{tab:cap}) is the practical view: on the same two GPUs, affinity
+serves 3$\times$ more chats than static at 10:90 (about 72 vs.\ 24 new chats per minute) and 2$\times$ more
+at 30:70; the two tie at 70:30. At 90:10, affinity still met the target at our highest tested load (4.8).
+One exception: at the stricter 95\% target, static reaches 2.4 chats/s at 70:30 versus 2.0 for affinity,
+consistent with the two cells where static was significantly better.
+
+\subsection{Cost at capacity}
+
+To put capacity in cloud terms, we priced our setup on Google Cloud's \texttt{a2-highgpu-2g} instance,
+which has the same two A100 40\,GB GPUs: \$7.35 per hour on demand in us-central1~\cite{gcpprice}.
+Running each policy at its 90\% capacity, the cost per 1,000 chats (about 4,000 requests) is the hourly
+price divided by the chats served per hour (Table~\ref{tab:cost}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Estimated cost per 1,000 chats at each policy's 90\% capacity (2$\times$A100, \$7.35/h on demand).}
+\label{tab:cost}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Mix (finance:coding) & Affinity & Static & Least-loaded \\
+\midrule
+10:90 & \textbf{\$1.70} & \$5.10 & \$5.10 \\
+30:70 & \textbf{\$1.28} & \$2.55 & \$5.10 \\
+50:50 & \textbf{\$1.02} & \$1.28 & \$2.55 \\
+70:30 & \textbf{\$0.64} & \textbf{\$0.64} & \$1.28 \\
+90:10 & \textbf{$\le$\$0.43} & \$0.51 & \$0.64 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Because the hardware and price are fixed, cost is inversely proportional to capacity: on coding-heavy
+traffic, affinity serves the same chats for a third of static's cost, and least-loaded is never cheaper
+than affinity. Discounted pricing (spot, committed use) lowers every number but not the ratios. For
+scale, the whole two-GPU grid (304 runs of 5.5 minutes, about 28 node-hours) would cost roughly \$205 at
+the same on-demand price, plus about \$18 for the 54 single-GPU runs; on NYU HPC it used our course GPU-hour
+allocation instead.
+
+\subsection{Scaling from one to two GPUs}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{fig/fig10_scaling_1_vs_2_gpu.png}
+\caption{Per-GPU SLO attainment (top) and goodput (bottom). Perfect scaling would sit on the dashed 1-GPU curve.}
+\label{fig:scale12}
+\end{figure}
+
+Does a second GPU double what we can serve? Figure~\ref{fig:scale12} plots both setups per GPU. At 50:50,
+interpolating where attainment crosses 90\%, two GPUs with affinity serve \textbf{1.83$\times$} the load of one
+GPU, static 1.48$\times$, and least-loaded \textbf{0.99$\times$}: with least-loaded, the second GPU adds
+nothing, because the cache misses it causes cost as much as the extra GPU provides. The hardware sets the
+upper bound; the routing policy decides how much of it you get. (At 70:30 and 90:10 the single-GPU runs
+never dropped below 90\% in the tested range, so we only report the 50:50 ratio.)
+
+%=====================================================================
+\subsection{Beyond two GPUs: a calibrated simulator}
+\label{sec:sim}
+%=====================================================================
+
+This study was added after the class presentation, based on the discussion that followed it: the
+instructor asked how the comparison changes in a large cluster, and noted that the problem matters most
+for agentic workflows. We cannot measure 400 GPUs, so we
+built a discrete-event simulator and treated it like an experiment that must earn trust before it is used.
+\textbf{Everything in this subsection is simulated, not measured.}
+
+\paragraph{Model.} The simulator (C core, Python driver; a 400-GPU run of $\sim$300k requests takes about
+1\,s) replays the same traffic as the load generator (Poisson sessions, closed-loop turns, same windows
+and SLO). Sessions come from a catalogue of every measured turn (prompt tokens, output tokens, and cached
+tokens when the previous turn was on the same GPU). Each GPU is modelled like vLLM: each step runs decodes
+first, then prefill chunks up to 2,048 tokens; step time is $c_0 + c_{tok}\cdot\text{tokens} +
+c_{ctx}\cdot\text{decode context}$; KV memory (168k tokens per replica, measured from vLLM's
+\texttt{kv\_cache\_usage}) is shared by running requests and an LRU prefix cache. The router uses exactly the
+decision rules of our router; a unit test replays random operation sequences through both and checks that
+every decision matches.
+
+\paragraph{Calibration and validation.} The four cost parameters were fitted \emph{only} to the 18
+single-GPU cells ($c_0=14.6$\,ms per step, $c_{tok}=77\,\mu$s per token, $c_{ctx}=0.15$\,ms per 1,000
+decode-context tokens, 36\,ms fixed per-request overhead). The 102 two-GPU cells were held out.
+On them the simulator's SLO attainment is off by 2.2 points on average (median 1.2; 88\% of cells within
+5 points), its cache reuse by 1.7 points, and it picks the same best policy in 17 of 18 cells with a clear
+winner (Figure~\ref{fig:val}). Its affinity capacity matches the measurement at 4 of 5 mixes. Known bias:
+it is pessimistic for a GPU serving only finance traffic (static at 90:10: 2.4 vs.\ 4.0 measured).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig/validation.png}
+\caption{Simulated (dashed) vs.\ measured (solid) SLO attainment on the held-out 2-GPU runs.}
+\label{fig:val}
+\end{figure}
+
+\paragraph{Policies at $N$ GPUs.} Least-loaded and affinity ($\theta=4$) over all $N$ replicas; an affinity
+variant that compares the chat's GPU with one random other GPU instead of scanning all $N$ (power of two
+choices); and \emph{domain pools}, the generalisation of static: separate finance and coding pools with the
+affinity rule inside each, either split evenly (what a 50:50 plan gives) or sized to the actual mix by each
+domain's GPU demand (an oracle that knows the mix in advance). At $N=2$ both pool variants are exactly the
+measured static split.
+
+\label{sec:sim-results}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig/scale_capacity.png}
+\caption{Simulated capacity per GPU (new chats/s per GPU at $\ge$90\% SLO attainment) from 2 to 400 GPUs.}
+\label{fig:simcap}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Simulated capacity per GPU (new chats/s per GPU) at 2 and 400 GPUs.}
+\label{tab:simcap}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Mix & GPUs & Affinity & Two random choices & Least-loaded & Pools, even & Pools, sized \\
+\midrule
+10:90 & 2   & 0.7 & 0.7 & 0.2   & 0.4 & 0.4 \\
+      & 400 & 0.5 & 0.6 & $<$0.2 & 0.3 & 0.6 \\
+50:50 & 2   & 1.1 & 1.1 & 0.6   & 0.9 & 0.9 \\
+      & 400 & 0.9 & 1.0 & $<$0.2 & 0.7 & 1.1 \\
+70:30 & 2   & 1.4 & 1.5 & 0.7   & 1.4 & 1.4 \\
+      & 400 & 1.5 & 1.4 & $<$0.2 & 1.6 & 2.0 \\
+90:10 & 2   & 2.3 & 2.3 & 1.4   & 1.6 & 1.6 \\
+      & 400 & 2.7 & 2.5 & 0.8   & 2.7 & $\ge$3.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{fig/scale_cache.png}
+\caption{Simulated cache reuse (left) and SLO attainment (right) vs.\ cluster size at a fixed 0.4 chats/s per GPU, mix 50:50.}
+\label{fig:simcache}
+\end{figure}
+
+\paragraph{Findings (simulated).}
+\begin{enumerate}
+  \item \textbf{Least-loaded gets worse as the cluster grows.} A follow-up lands on the GPU holding its
+  history about $1/N$ of the time: cache reuse falls from 0.57 at 2 GPUs to 0.02 at 400, 99.7\% of follow-ups
+  land on a new GPU (Figure~\ref{fig:simcache}), and capacity drops below 0.2 chats/s per GPU at every mix
+  except 90:10. Affinity's advantage over least-loaded therefore \emph{grows} with scale.
+  \item \textbf{Affinity scales.} Its capacity per GPU stays within about 0.2 chats/s of its 2-GPU value up
+  to 400 GPUs, cache reuse stays near 0.76, and at most 2\% of follow-ups move. The cheap two-random-choices
+  variant is within 0.2 chats/s per GPU of the full scan, so the router does not need to scan every replica.
+  \item \textbf{At scale, a correctly sized split can win.} Domain pools sized to the actual mix match or
+  slightly beat affinity at coding-heavy mixes and beat it clearly at 50:50 and above (70:30: 2.0 vs.\ 1.5).
+  The cause is prefill--decode interference, the effect DistServe describes: on a shared GPU, short finance
+  requests share steps with 2,048-token coding prefill chunks, which delays their first token and stretches
+  their few decode steps. Our measured 2-GPU data shows the same effect: at 50:50 and 2.0 chats/s,
+  5.3\% of finance requests miss the TPOT target under affinity versus 0.6\% under static. At 2 GPUs the
+  pools cannot be sized (one GPU each), so the imbalance dominates and affinity wins.
+  \item \textbf{An even split is risky.} Pools planned for 50:50 fall behind affinity whenever traffic is
+  coding-heavy (10:90: 0.3 vs.\ 0.5 per GPU at 400 GPUs). Affinity needs no knowledge of the mix.
+\end{enumerate}
+
+%=====================================================================
+\section{Discussion}
+\label{sec:discussion}
+%=====================================================================
+
+\paragraph{What decides the winner.} Two effects compete. \emph{Load balance} favours the shared pool:
+static cannot move work between GPUs, and because coding sessions are much heavier than finance sessions,
+a split by session count is never a split by work. \emph{Cache locality} favours stickiness: a chat that
+returns to its GPU reuses most of its prompt. Least-loaded wins on balance and loses on locality; static
+wins on locality and loses on balance. Affinity's rule (place new chats by load, keep follow-ups sticky,
+move only when the imbalance exceeds $\theta$) captures both, and it rarely needs the escape hatch (under 3\%
+of turns moved). A third effect only shows up when GPUs can be partitioned finely: separating long and short
+requests avoids prefill--decode interference, which is why sized domain pools can win in a large cluster.
+
+\paragraph{Why this matters for agentic workloads.} Agents call the model in a loop (call the LLM, run a
+tool, append the result, call again), so each call resends a context that can grow to tens of thousands of
+tokens while producing a short output. That is our coding traffic taken to the extreme, and coding-heavy
+mixes are exactly where affinity's advantage was largest. Losing affinity for an agent means re-prefilling its
+whole context on every misrouted step. Agents add two more problems we did not model: pauses during tool
+calls, during which a cached context may be evicted, and long-lived sessions that pin a lot of work to one GPU,
+which makes the choice of $\theta$ more consequential. We expect the cost of ignoring cache locality to grow
+with context length.
+
+\paragraph{Unexpected outcomes.}
+\begin{itemize}
+  \item Static struggled even at 50:50: a balanced \emph{session} mix is an unbalanced \emph{work} mix.
+  \item Least-loaded on two GPUs was no better than one GPU at 50:50 (0.99$\times$); balancing without locality
+  wasted the second GPU.
+  \item The coding adapter did not beat the base model on HumanEval.
+  \item In the simulator, domain isolation beat sharing at scale when pools were sized correctly, which
+  reverses the 2-GPU conclusion for finance-heavy mixes and ties back to DistServe's interference argument.
+\end{itemize}
+
+\paragraph{Challenges and lessons learned.}
+\begin{itemize}
+  \item \textbf{Fair comparisons need identical traffic.} The router pilot shared one random stream between
+  arrivals and think times, so policies saw slightly different traffic and goodput was noisy. We separated
+  the streams and seeded each repeat, so every policy sees the same chats; this made paired tests possible.
+  \item \textbf{Clean state per run.} Without resetting prefix caches and the session map, a run would
+  inherit the previous run's warm cache. Every run now starts cold, with a warm-up excluded from measurement.
+  \item \textbf{Working with a batch cluster.} GPU jobs queue, idle instances are shut down after 20 minutes,
+  jobs run offline, and vLLM's first start compiles for minutes. We ran the grid as long Slurm jobs that
+  start the servers once and checkpoint each run, and built every component against a fake vLLM server
+  on a laptop first so that GPU hours were spent only on measurement.
+  \item \textbf{Measure where the user is.} The router counts in-flight requests itself instead of reading
+  vLLM's scraped metrics, which lag; TTFT and TPOT are timed at the client, so queueing is included.
+  \item \textbf{A simulator is only useful if it is validated.} Fitting on 1-GPU runs and checking against
+  held-out 2-GPU runs, and measuring KV capacity from vLLM's own metrics rather than fitting it, is what lets
+  us use it beyond our hardware, with its known biases stated.
+\end{itemize}
+
+\paragraph{Limitations.} Two GPUs, one 8B model and two adapters; traces built from public datasets
+rather than production logs; a fixed $\theta=4$ (not swept); results at loads up to 4.8 chats/s, so
+affinity's 90:10 capacity is a lower bound; the simulator replicates one GPU's cost model, does not model
+the network, multiple router instances or stale load information, and evicts whole cache entries rather than
+blocks. The demo ran on different GPUs than the experiments and is not used for any result.
+
+%=====================================================================
+\section{Conclusion and Future Work}
+%=====================================================================
+
+For two GPUs serving finance and coding LoRA adapters of one model, a \textbf{shared pool with affinity
+routing} is the better design: it meets or beats a static split at every traffic mix we tested, by up to
+71 points of SLO attainment and 3$\times$ capacity on coding-heavy traffic, and it never lost by more than one
+point. A shared pool \emph{without} affinity (least-loaded) is the worst choice, because it throws away the
+prefix cache that multi-turn traffic depends on. The design principle is simple: place new conversations by
+load, keep follow-ups where their cache is, and move only when the imbalance is large. Our simulator suggests
+this holds up to 400 GPUs, that least-loaded becomes much worse at scale, and that splitting GPUs by domain pays
+off only if the split tracks the traffic mix.
+
+\paragraph{Future work.}
+\begin{itemize}
+  \item \textbf{Adaptive domain pools:} domain-separated pools with affinity inside, resized as the observed mix
+  changes, to combine isolation (no interference) with balance (no stranded GPUs).
+  \item \textbf{Agentic traces:} replay coding-agent sessions with long contexts and tool-call pauses, and study
+  how long to keep an idle agent's cache.
+  \item \textbf{Adaptive $\theta$:} set the move threshold from queue length or the cost of a re-prefill instead
+  of a fixed count, and measure its sensitivity.
+  \item \textbf{KV transfer on moves:} ship a chat's cached prefix to the new GPU instead of recomputing it.
+  \item \textbf{Real multi-GPU measurements} at 4--8 GPUs to check the simulator's trend, and cost per request
+  at each policy's capacity.
+\end{itemize}
+
+\paragraph{Code and data.} Repository: \url{https://github.com/prajeshkumarg/Affinity-Router}
+(router, load generator, traces, Slurm scripts, analysis, dashboard, simulator in \texttt{sim/}). Raw run
+folders are archived separately from git; every figure can be regenerated from them with
+\texttt{python -m analysis} and \texttt{python -m sim.plots}.
+
+\begin{thebibliography}{99}\small
+\bibitem{distserve} Y.~Zhong, S.~Liu, J.~Chen, J.~Hu, Y.~Zhu, X.~Liu, X.~Jin, H.~Zhang.
+DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving.
+\emph{OSDI}, 2024.
+\bibitem{vllm} W.~Kwon, Z.~Li, S.~Zhuang, Y.~Sheng, L.~Zheng, C.~H.~Yu, J.~E.~Gonzalez, H.~Zhang, I.~Stoica.
+Efficient Memory Management for Large Language Model Serving with PagedAttention. \emph{SOSP}, 2023.
+\bibitem{slora} Y.~Sheng, S.~Cao, D.~Li, C.~Hooper, N.~Lee, S.~Yang, C.~Chou, B.~Zhu, L.~Zheng, K.~Keutzer,
+J.~E.~Gonzalez, I.~Stoica. S-LoRA: Serving Thousands of Concurrent LoRA Adapters. \emph{MLSys}, 2024.
+\bibitem{punica} L.~Chen, Z.~Ye, Y.~Wu, D.~Zhuo, L.~Ceze, A.~Krishnamurthy.
+Punica: Multi-Tenant LoRA Serving. \emph{MLSys}, 2024.
+\bibitem{sglang} L.~Zheng, L.~Yin, Z.~Xie, C.~Sun, J.~Huang, C.~H.~Yu, S.~Cao, C.~Kozyrakis, I.~Stoica,
+J.~E.~Gonzalez, C.~Barrett, Y.~Sheng. SGLang: Efficient Execution of Structured Language Model Programs.
+\emph{NeurIPS}, 2024.
+\bibitem{sarathi} A.~Agrawal, N.~Kedia, A.~Panwar, J.~Mohan, N.~Kwatra, B.~S.~Gulavani, A.~Tumanov, R.~Ramjee.
+Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. \emph{OSDI}, 2024.
+\bibitem{splitwise} P.~Patel, E.~Choukse, C.~Zhang, A.~Shah, \'I.~Goiri, S.~Maleki, R.~Bianchini.
+Splitwise: Efficient Generative LLM Inference Using Phase Splitting. \emph{ISCA}, 2024.
+\bibitem{boundedload} V.~Mirrokni, M.~Thorup, M.~Zadimoghaddam. Consistent Hashing with Bounded Loads.
+\emph{SODA}, 2018.
+\bibitem{p2c} M.~Mitzenmacher. The Power of Two Choices in Randomized Load Balancing.
+\emph{IEEE Transactions on Parallel and Distributed Systems}, 12(10), 2001.
+\bibitem{qlora} T.~Dettmers, A.~Pagnoni, A.~Holtzman, L.~Zettlemoyer. QLoRA: Efficient Finetuning of
+Quantized LLMs. \emph{NeurIPS}, 2023.
+\bibitem{llama3} A.~Grattafiori et al. The Llama 3 Herd of Models. arXiv:2407.21783, 2024.
+\bibitem{convfinqa} Z.~Chen, S.~Li, C.~Smiley, Z.~Ma, S.~Shah, W.~Y.~Wang. ConvFinQA: Exploring the Chain of
+Numerical Reasoning in Conversational Finance Question Answering. \emph{EMNLP}, 2022.
+\bibitem{gcpprice} Google Cloud. Accelerator-optimized machine family pricing (A2 Standard, \texttt{a2-highgpu-2g}, us-central1). \url{https://cloud.google.com/products/compute/pricing/accelerator-optimized}, accessed December 2026.
+\bibitem{humaneval} M.~Chen et al. Evaluating Large Language Models Trained on Code. arXiv:2107.03374, 2021.
+\end{thebibliography}
+
+\section*{AI Usage Statement}
+\addcontentsline{toc}{section}{AI Usage Statement}
+
+We used AI assistants (Anthropic's Claude, through Claude Code and the Claude app) throughout this
+project, as a tool under our direction. This statement describes where.
+
+\begin{itemize}
+  \item \textbf{Code.} AI assistance was used to write and refactor parts of the router, load generator,
+  analysis scripts, live dashboard and the scaling simulator. We reviewed the code, ran it, and checked it
+  with unit tests (for example, the router policy tests and the test that the simulator's router makes the
+  same decisions as the real one).
+  \item \textbf{Experiments and data.} The research question, experiment design, adapter training, HPC runs and
+  choice of fixed settings (SLO, $\theta$, mixes, loads) were ours. Every measured number in this report comes
+  from our run logs on NYU HPC, and AI-generated analysis was re-checked against the raw per-request records.
+  \item \textbf{Simulator.} The simulator was built with AI assistance after the presentation. It was calibrated
+  only on our single-GPU measurements and validated against our held-out two-GPU measurements before use, and
+  its results are labelled as simulated throughout.
+  \item \textbf{Writing.} AI assistance was used to draft and edit the slides and this report, and to explain
+  concepts while we prepared the presentation. We edited the text, and the references were checked against the
+  publishers' pages.
+\end{itemize}
+
+\noindent We take responsibility for all content, code and results in this report.
+
+\end{document}

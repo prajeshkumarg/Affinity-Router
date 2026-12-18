@@ -330,7 +330,10 @@ Figure~\ref{fig:demo} shows a replay of two measured HPC runs back to back (stat
 2.4 chats/s). Under static, replica 1's cache hit rate collapses and SLO attainment falls to roughly
 60--70\%; after the switch to affinity both replicas hold a hit rate near 80\% and attainment climbs back
 towards the 90\% target. Because HPC GPUs are allocated through a batch queue, the live part of the demo ran on a
-rented 2-GPU cloud pod with the same code; all numbers in this report come from the HPC runs.
+rented 2-GPU cloud pod with the same code; all numbers in this report come from the HPC runs. The
+cloud pod was used only for the presentation: rented GPUs are billed by the hour while they run, so we
+started the pod just before the demo and stopped it right after, rather than keeping it up, which would
+have cost a lot. The dashboard's Replay mode needs no GPU, so recorded HPC runs can still be shown at any time.
 
 \begin{figure}[H]
 \centering

@@ -14,6 +14,8 @@ Endpoints
                                                  policy, starts a new event log, and resets
                                                  every replica's prefix cache
   GET  /router/events                            live Server-Sent Events of routing decisions
+  GET  /router/sessions?limit=N                  the router's session table (most recent first):
+                                                 chat -> GPU, turns, moves, last decision reason
 
 Response headers added: x-replica (replica index), x-route-reason (decision reason).
 
@@ -31,7 +33,7 @@ import argparse
 import asyncio
 import json
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from pathlib import Path
 
 import httpx
@@ -53,6 +55,8 @@ class Router:
             limits=httpx.Limits(max_connections=None, max_keepalive_connections=1024),
         )
         self.recent: deque[dict] = deque(maxlen=2000)
+        # Read-only view of the session table for the dashboard (bounded, most recent last).
+        self.sessions_info: OrderedDict[str, dict] = OrderedDict()
         self.listeners: set[asyncio.Queue] = set()
         self.log_file = None
         self.open_log(events_log)
@@ -65,6 +69,25 @@ class Router:
         if path:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
             self.log_file = open(path, "a")  # noqa: SIM115 (kept open for the run)
+
+    def note_session(self, session_id: str | None, domain: str | None, replica: int,
+                     reason: str, inflight_before: list[int]) -> None:
+        if not session_id:
+            return
+        prev = self.sessions_info.pop(session_id, None)
+        self.sessions_info[session_id] = {
+            "session_id": session_id,
+            "domain": domain,
+            "replica": replica,
+            "reason": reason,
+            "turns": (prev["turns"] if prev else 0) + 1,
+            "moves": (prev["moves"] if prev else 0)
+            + (1 if prev and prev["replica"] != replica else 0),
+            "t": round(time.time(), 3),
+            "inflight": inflight_before,
+        }
+        while len(self.sessions_info) > 5000:
+            self.sessions_info.popitem(last=False)
 
     def emit(self, event: dict) -> None:
         self.recent.append(event)
@@ -113,6 +136,7 @@ def build_app(router: Router) -> FastAPI:
         if "theta" in body:
             s.theta = int(body["theta"])
         s.reset()
+        router.sessions_info.clear()
         if "events_log" in body:
             router.open_log(body["events_log"])
         caches = {}
@@ -125,6 +149,27 @@ def build_app(router: Router) -> FastAPI:
                     caches[url] = False
         return {"policy": s.policy, "theta": s.theta, "inflight": s.inflight,
                 "cache_reset": caches}
+
+    @app.get("/router/sessions")
+    async def sessions(limit: int = 12):
+        s = router.state
+        info = router.sessions_info
+        chats = [0] * len(router.backends)
+        moved = 0
+        for v in info.values():
+            if 0 <= v["replica"] < len(chats):
+                chats[v["replica"]] += 1
+            moved += v["moves"]
+        recent = list(info.values())[-max(0, min(limit, 100)):][::-1]
+        return {
+            "policy": s.policy,
+            "theta": s.theta,
+            "inflight": s.inflight,
+            "chats_per_replica": chats,
+            "sessions_tracked": len(info),
+            "moves_total": moved,
+            "recent": recent,
+        }
 
     @app.get("/router/events")
     async def events():
@@ -151,7 +196,9 @@ def build_app(router: Router) -> FastAPI:
             except (ValueError, AttributeError):
                 domain = None
         s = router.state
+        before = list(s.inflight)
         d = s.choose(session_id, domain)
+        router.note_session(session_id, domain, d.replica, d.reason, before)
         s.start(d.replica)
         router.routed += 1
         router.emit({

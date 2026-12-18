@@ -113,9 +113,14 @@ Raw run folders (per-request logs, routing events, vLLM metrics) are not in git 
 
 ## Docs
 
-- [Final report](docs/report/Affinity-Router_Report.pdf) (LaTeX source in `docs/report/`)
-- [Proposal](docs/proposal.md) · [Architecture](docs/architecture.md) · [HPC setup and training runbook](docs/setup-hpc.md)
-- [Run folder format](docs/run-format.md) · [Handover notes](docs/handover.md) · [Simulator](sim/README.md)
+- [Proposal](docs/proposal.md)
+- [Architecture](docs/architecture.md)
+- [HPC setup + adapter training runbook](docs/setup-hpc.md)
+- [Development plan](docs/dev-plan.md)
+- [Run folder format](docs/run-format.md)
+- [Handover: status, results, next steps](docs/handover.md)
+- [Live demo plan](docs/demo-plan.md)
+- [Tasks](docs/tasks.md)
 
 ## Key references
 

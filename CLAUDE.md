@@ -41,3 +41,13 @@ If something seems worth exploring beyond that, raise it with the team instead o
 - Prefer small, testable modules. Router policy logic should be unit-testable without a GPU.
 - Don't commit model weights, datasets, adapters, or secrets (`.env`, HF tokens).
 - Ask before doing browser actions (e.g. on OOD). Prajesh prefers to do those steps himself.
+
+## Live demo (docs/demo-plan.md)
+
+- The class demo runs on a GCP VM (2 GPUs) with a live dashboard; `docs/demo-plan.md` has the plan, pieces to build and timeline.
+- The demo is presentation tooling, not measurement: never report demo numbers as results; results come from the HPC grid.
+- Demo code goes in `demo/` and `scripts/gcp/`; reuse the router, `bench.loadgen` session logic, traces and adapters unchanged.
+- Build and test the dashboard against `bench.fake_server` first; real GPUs only for the end-to-end check.
+- Bind every demo service to 127.0.0.1 and reach it through an SSH tunnel; never open firewall ports.
+- GCP VMs cost money while running: stop them after every session, and ask before creating, resizing or deleting any cloud resource.
+

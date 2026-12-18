@@ -1,0 +1,1725 @@
+{
+ "mixes": [
+  "50_50",
+  "70_30",
+  "90_10"
+ ],
+ "rates": [
+  0.8,
+  1.2,
+  1.6,
+  2.0,
+  2.4,
+  3.2,
+  4.0,
+  4.8
+ ],
+ "cells": [
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9734105811890513,
+   "attainment_ci95": 0.03430797497775847,
+   "attainment_runs": [
+    0.9575971731448764,
+    0.9830949284785435,
+    0.979539641943734
+   ],
+   "goodput": 3.2430666666666665,
+   "goodput_ci95": 0.31503586447234017,
+   "finance_attainment": 0.9818519543881662,
+   "coding_attainment": 0.966586309714085,
+   "cache_hit": 0.7711932452653353,
+   "gpu0_requests": 3.176470588235294,
+   "gpu1_requests": 3.168067226890756,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.960182322557247,
+   "attainment_ci95": 0.02679724188067581,
+   "attainment_runs": [
+    0.9484777517564403,
+    0.9697224558452481,
+    0.9623467600700525
+   ],
+   "goodput": 4.8153,
+   "goodput_ci95": 0.6008151485102466,
+   "finance_attainment": 0.9673759405713735,
+   "coding_attainment": 0.9540579710144927,
+   "cache_hit": 0.7730650282653881,
+   "gpu0_requests": 5.03921568627451,
+   "gpu1_requests": 4.966386554621849,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.9409620696002183,
+   "attainment_ci95": 0.022670906373102113,
+   "attainment_runs": [
+    0.9304973037747154,
+    0.9472630173564753,
+    0.9451258876694641
+   ],
+   "goodput": 6.161099999999999,
+   "goodput_ci95": 0.705852163623439,
+   "finance_attainment": 0.950673389072182,
+   "coding_attainment": 0.9329603401545978,
+   "cache_hit": 0.772960557686605,
+   "gpu0_requests": 7.168067226890757,
+   "gpu1_requests": 7.196078431372549,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.9092514320005134,
+   "attainment_ci95": 0.038513631962805765,
+   "attainment_runs": [
+    0.9,
+    0.9271488469601677,
+    0.9006054490413723
+   ],
+   "goodput": 7.5861,
+   "goodput_ci95": 0.7873025354590342,
+   "finance_attainment": 0.9222172071285413,
+   "coding_attainment": 0.8984660020840157,
+   "cache_hit": 0.7708230227636285,
+   "gpu0_requests": 9.8515406162465,
+   "gpu1_requests": 10.081232492997199,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.8731424599445275,
+   "attainment_ci95": 0.02634152178496593,
+   "attainment_runs": [
+    0.861655337864854,
+    0.8752173913043478,
+    0.8825546506643807
+   ],
+   "goodput": 8.648633333333333,
+   "goodput_ci95": 0.7500190443746545,
+   "finance_attainment": 0.8896666078616973,
+   "coding_attainment": 0.859455123696569,
+   "cache_hit": 0.7636059656060726,
+   "gpu0_requests": 13.299719887955183,
+   "gpu1_requests": 13.366946778711485,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.7429173364039227,
+   "attainment_ci95": 0.15648004132674728,
+   "attainment_runs": [
+    0.6875743162901308,
+    0.8114566284779051,
+    0.729721064443732
+   ],
+   "goodput": 9.816666666666666,
+   "goodput_ci95": 1.1192273765795386,
+   "finance_attainment": 0.761322825982511,
+   "coding_attainment": 0.727509084848168,
+   "cache_hit": 0.759918321003712,
+   "gpu0_requests": 25.436974789915965,
+   "gpu1_requests": 25.509803921568626,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9278644689485174,
+   "attainment_ci95": 0.01965748537453573,
+   "attainment_runs": [
+    0.9187279151943463,
+    0.9324675324675324,
+    0.9323979591836735
+   ],
+   "goodput": 3.095833333333333,
+   "goodput_ci95": 0.33842872356935266,
+   "finance_attainment": 0.9688148081528049,
+   "coding_attainment": 0.8949195308237862,
+   "cache_hit": 0.5859533469121978,
+   "gpu0_requests": 3.4005602240896358,
+   "gpu1_requests": 3.380952380952381,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.8958046593681216,
+   "attainment_ci95": 0.042081743375872116,
+   "attainment_runs": [
+    0.8785046728971962,
+    0.896551724137931,
+    0.9123575810692375
+   ],
+   "goodput": 4.4930666666666665,
+   "goodput_ci95": 0.46365008589865947,
+   "finance_attainment": 0.9388120745330008,
+   "coding_attainment": 0.8595990205829198,
+   "cache_hit": 0.5855315073460758,
+   "gpu0_requests": 5.484593837535014,
+   "gpu1_requests": 5.518207282913165,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.8434486019094897,
+   "attainment_ci95": 0.04689816751962322,
+   "attainment_runs": [
+    0.8217286914765907,
+    0.8559039359573049,
+    0.8527131782945736
+   ],
+   "goodput": 5.516666666666667,
+   "goodput_ci95": 0.4466351863038764,
+   "finance_attainment": 0.894664134279392,
+   "coding_attainment": 0.8009637963514938,
+   "cache_hit": 0.5893071807681955,
+   "gpu0_requests": 8.126050420168067,
+   "gpu1_requests": 8.260504201680671,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.7696804641019495,
+   "attainment_ci95": 0.09137241702462659,
+   "attainment_runs": [
+    0.73450070989115,
+    0.8078740157480315,
+    0.7666666666666667
+   ],
+   "goodput": 6.4014,
+   "goodput_ci95": 0.17762809712352198,
+   "finance_attainment": 0.8144798323032537,
+   "coding_attainment": 0.7322675205915646,
+   "cache_hit": 0.58254234049831,
+   "gpu0_requests": 12.123249299719888,
+   "gpu1_requests": 12.221288515406163,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.6632552152016298,
+   "attainment_ci95": 0.14350079138966607,
+   "attainment_runs": [
+    0.5980590376061464,
+    0.708041958041958,
+    0.6836646499567848
+   ],
+   "goodput": 6.5014,
+   "goodput_ci95": 0.7551923551422011,
+   "finance_attainment": 0.7046179396138738,
+   "coding_attainment": 0.6286797660517677,
+   "cache_hit": 0.570150151686343,
+   "gpu0_requests": 18.04201680672269,
+   "gpu1_requests": 17.974789915966387,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.09515743430194061,
+   "attainment_ci95": 0.0813585806524041,
+   "attainment_runs": [
+    0.0580817730225449,
+    0.10725190839694657,
+    0.12013862148633038
+   ],
+   "goodput": 1.0347,
+   "goodput_ci95": 0.878397596248546,
+   "finance_attainment": 0.16599777466899857,
+   "coding_attainment": 0.027784417671657485,
+   "cache_hit": 0.26875106684347744,
+   "gpu0_requests": 73.76470588235294,
+   "gpu1_requests": 73.65546218487395,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9735082223342421,
+   "attainment_ci95": 0.014524305980709525,
+   "attainment_runs": [
+    0.9668639053254438,
+    0.9778645833333334,
+    0.975796178343949
+   ],
+   "goodput": 3.2417,
+   "goodput_ci95": 0.35813482367271027,
+   "finance_attainment": 0.9972547917544873,
+   "coding_attainment": 0.9542702199154939,
+   "cache_hit": 0.7726786645195204,
+   "gpu0_requests": 0.11204481792717086,
+   "gpu1_requests": 6.927170868347339,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.9575454753339527,
+   "attainment_ci95": 0.025254518561661138,
+   "attainment_runs": [
+    0.946219797349961,
+    0.9605373635600336,
+    0.9658792650918635
+   ],
+   "goodput": 4.808333333333334,
+   "goodput_ci95": 0.5762900194586186,
+   "finance_attainment": 0.9938641920316456,
+   "coding_attainment": 0.9269503219740116,
+   "cache_hit": 0.7764453666429981,
+   "gpu0_requests": 0.12605042016806722,
+   "gpu1_requests": 11.826330532212886,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.9222243550723771,
+   "attainment_ci95": 0.032485298066878755,
+   "attainment_runs": [
+    0.9071300179748353,
+    0.9300932090545939,
+    0.9294498381877022
+   ],
+   "goodput": 6.037466666666667,
+   "goodput_ci95": 0.6166695107901754,
+   "finance_attainment": 0.9928697350862355,
+   "coding_attainment": 0.863845139838844,
+   "cache_hit": 0.7801504722149213,
+   "gpu0_requests": 0.2296918767507003,
+   "gpu1_requests": 18.88795518207283,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.8357368567846372,
+   "attainment_ci95": 0.15355522061338336,
+   "attainment_runs": [
+    0.7667946257197696,
+    0.8861959957850368,
+    0.8542199488491049
+   ],
+   "goodput": 6.8749666666666664,
+   "goodput_ci95": 0.47027763283452606,
+   "finance_attainment": 0.9929628651490554,
+   "coding_attainment": 0.7014223813013672,
+   "cache_hit": 0.7770462993088315,
+   "gpu0_requests": 0.3221288515406162,
+   "gpu1_requests": 31.84313725490196,
+   "failed_requests": 0
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.5802367655161094,
+   "attainment_ci95": 0.05485213342666989,
+   "attainment_runs": [
+    0.562439024390244,
+    0.5733267716535433,
+    0.6049445005045408
+   ],
+   "goodput": 4.884733333333333,
+   "goodput_ci95": 0.2468993923585164,
+   "finance_attainment": 0.9858487117038378,
+   "coding_attainment": 0.11868331977233419,
+   "cache_hit": 0.4597708874636383,
+   "gpu0_requests": 0.31932773109243695,
+   "gpu1_requests": 89.81792717086834,
+   "failed_requests": 22
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.5840404934911447,
+   "attainment_ci95": 0.01619695768840373,
+   "attainment_runs": [
+    0.5912975912975913,
+    0.5786780383795309,
+    0.5821458507963119
+   ],
+   "goodput": 5.9278,
+   "goodput_ci95": 0.9057691666935479,
+   "finance_attainment": 0.9808674119487922,
+   "coding_attainment": 0.0006681965555739678,
+   "cache_hit": 0.3666433824539679,
+   "gpu0_requests": 0.49019607843137253,
+   "gpu1_requests": 188.05042016806723,
+   "failed_requests": 545
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9915141558087948,
+   "attainment_ci95": 0.0038736359861714065,
+   "attainment_runs": [
+    0.9898605830164765,
+    0.9929577464788732,
+    0.9917241379310345
+   ],
+   "goodput": 3.0625,
+   "goodput_ci95": 0.41875206294596723,
+   "finance_attainment": 0.993770743199628,
+   "coding_attainment": 0.9858923605397187,
+   "cache_hit": 0.7521305959241783,
+   "gpu0_requests": 1.4593837535014007,
+   "gpu1_requests": 1.3501400560224088,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.9794997960597335,
+   "attainment_ci95": 0.012160632898421743,
+   "attainment_runs": [
+    0.9738617200674536,
+    0.9826642335766423,
+    0.9819734345351043
+   ],
+   "goodput": 4.5375,
+   "goodput_ci95": 0.6303319771821302,
+   "finance_attainment": 0.9836526783783568,
+   "coding_attainment": 0.9693653936203604,
+   "cache_hit": 0.7540587334979536,
+   "gpu0_requests": 2.3249299719887957,
+   "gpu1_requests": 2.453781512605042,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.9751673961271159,
+   "attainment_ci95": 0.0028693628157974286,
+   "attainment_runs": [
+    0.9738903394255874,
+    0.9761388286334056,
+    0.9754730203223546
+   ],
+   "goodput": 5.880566666666667,
+   "goodput_ci95": 0.7551548961518878,
+   "finance_attainment": 0.9806152642398811,
+   "coding_attainment": 0.9637487879820228,
+   "cache_hit": 0.756316341309585,
+   "gpu0_requests": 3.571428571428571,
+   "gpu1_requests": 3.65266106442577,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.9585629540081402,
+   "attainment_ci95": 0.01389804339883856,
+   "attainment_runs": [
+    0.9533705017739483,
+    0.9644870349492672,
+    0.9578313253012049
+   ],
+   "goodput": 7.418066666666666,
+   "goodput_ci95": 0.9235858110933723,
+   "finance_attainment": 0.9637081469572526,
+   "coding_attainment": 0.9485801944670236,
+   "cache_hit": 0.7566974573128606,
+   "gpu0_requests": 5.330532212885154,
+   "gpu1_requests": 5.168067226890757,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.9447178167737639,
+   "attainment_ci95": 0.008369473236033811,
+   "attainment_runs": [
+    0.9416773094934014,
+    0.948339483394834,
+    0.9441366574330563
+   ],
+   "goodput": 8.768066666666666,
+   "goodput_ci95": 0.9669170799547668,
+   "finance_attainment": 0.9506994050679202,
+   "coding_attainment": 0.933190037428641,
+   "cache_hit": 0.753119072995247,
+   "gpu0_requests": 6.5966386554621845,
+   "gpu1_requests": 6.392156862745098,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.9061788571892377,
+   "attainment_ci95": 0.019365931082087617,
+   "attainment_runs": [
+    0.8980355472404116,
+    0.9135716765012148,
+    0.9069293478260869
+   ],
+   "goodput": 11.3639,
+   "goodput_ci95": 1.3826232266050378,
+   "finance_attainment": 0.9149144679908302,
+   "coding_attainment": 0.8890639780885798,
+   "cache_hit": 0.7538568839398526,
+   "gpu0_requests": 10.170868347338935,
+   "gpu1_requests": 10.100840336134453,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 4.0,
+   "n": 3,
+   "attainment": 0.8260854582258702,
+   "attainment_ci95": 0.0674138076731791,
+   "attainment_runs": [
+    0.7948393625094865,
+    0.8396842678279804,
+    0.8437327443401436
+   ],
+   "goodput": 12.893066666666666,
+   "goodput_ci95": 0.45297874910042657,
+   "finance_attainment": 0.8278779917594773,
+   "coding_attainment": 0.8225268921071346,
+   "cache_hit": 0.7464404654971619,
+   "gpu0_requests": 15.714285714285715,
+   "gpu1_requests": 15.691876750700281,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "rate": 4.8,
+   "n": 3,
+   "attainment": 0.6371549257798852,
+   "attainment_ci95": 0.21899755080677624,
+   "attainment_runs": [
+    0.5378607073117813,
+    0.6674077367718986,
+    0.7061963332559759
+   ],
+   "goodput": 11.8389,
+   "goodput_ci95": 3.2550493474058335,
+   "finance_attainment": 0.6595225527733625,
+   "coding_attainment": 0.5917134008420164,
+   "cache_hit": 0.7374053100976004,
+   "gpu0_requests": 25.028011204481793,
+   "gpu1_requests": 25.00280112044818,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9706782630863584,
+   "attainment_ci95": 0.022882501913598505,
+   "attainment_runs": [
+    0.9607097591888466,
+    0.9788732394366197,
+    0.9724517906336089
+   ],
+   "goodput": 2.9986,
+   "goodput_ci95": 0.3482929644513511,
+   "finance_attainment": 0.9825746569261858,
+   "coding_attainment": 0.9412347112644254,
+   "cache_hit": 0.5778318345100473,
+   "gpu0_requests": 1.5350140056022408,
+   "gpu1_requests": 1.4985994397759104,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.9421535601662029,
+   "attainment_ci95": 0.02125055970023739,
+   "attainment_runs": [
+    0.9350758853288365,
+    0.9397260273972603,
+    0.9516587677725118
+   ],
+   "goodput": 4.363866666666667,
+   "goodput_ci95": 0.5677431062304218,
+   "finance_attainment": 0.9654229503934846,
+   "coding_attainment": 0.8852137625338097,
+   "cache_hit": 0.5648366024659723,
+   "gpu0_requests": 2.5294117647058822,
+   "gpu1_requests": 2.5546218487394956,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.919588036946507,
+   "attainment_ci95": 0.023778048486867702,
+   "attainment_runs": [
+    0.9143230869849575,
+    0.930635838150289,
+    0.9138051857042747
+   ],
+   "goodput": 5.541666666666667,
+   "goodput_ci95": 0.6151796473796212,
+   "finance_attainment": 0.9506610080966347,
+   "coding_attainment": 0.8546234276019147,
+   "cache_hit": 0.5789036246956211,
+   "gpu0_requests": 3.8823529411764706,
+   "gpu1_requests": 3.929971988795518,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.8845905231510621,
+   "attainment_ci95": 0.04669734244783088,
+   "attainment_runs": [
+    0.8644670050761422,
+    0.9016949152542373,
+    0.887609649122807
+   ],
+   "goodput": 6.830533333333333,
+   "goodput_ci95": 0.5829954361914709,
+   "finance_attainment": 0.9155331234217211,
+   "coding_attainment": 0.824687114703984,
+   "cache_hit": 0.5670694019920964,
+   "gpu0_requests": 5.879551820728292,
+   "gpu1_requests": 5.9411764705882355,
+   "failed_requests": 1
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.8402769180340824,
+   "attainment_ci95": 0.023241644157837277,
+   "attainment_runs": [
+    0.8380221653878943,
+    0.8505535055350554,
+    0.8322550831792976
+   ],
+   "goodput": 7.793066666666667,
+   "goodput_ci95": 0.8860440312619476,
+   "finance_attainment": 0.8744476521982218,
+   "coding_attainment": 0.7739754239226836,
+   "cache_hit": 0.570094027286338,
+   "gpu0_requests": 7.708683473389356,
+   "gpu1_requests": 7.661064425770308,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.7209078507106438,
+   "attainment_ci95": 0.11090959515845954,
+   "attainment_runs": [
+    0.6704331450094162,
+    0.7552155771905424,
+    0.7370748299319728
+   ],
+   "goodput": 8.993066666666667,
+   "goodput_ci95": 0.201893001922019,
+   "finance_attainment": 0.7430101796583202,
+   "coding_attainment": 0.6770393189020648,
+   "cache_hit": 0.560771629204145,
+   "gpu0_requests": 13.3109243697479,
+   "gpu1_requests": 13.509803921568627,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 4.0,
+   "n": 3,
+   "attainment": 0.2936023485139613,
+   "attainment_ci95": 0.19941072215139,
+   "attainment_runs": [
+    0.2090305444887118,
+    0.36872909698996653,
+    0.3030474040632054
+   ],
+   "goodput": 4.422233333333333,
+   "goodput_ci95": 2.776458261943713,
+   "finance_attainment": 0.3551449784756933,
+   "coding_attainment": 0.1616605410754483,
+   "cache_hit": 0.4980261243067196,
+   "gpu0_requests": 30.38375350140056,
+   "gpu1_requests": 30.41176470588235,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "rate": 4.8,
+   "n": 3,
+   "attainment": 0.09797731204886825,
+   "attainment_ci95": 0.07668320546828793,
+   "attainment_runs": [
+    0.06260251503553854,
+    0.11943539630836048,
+    0.11189402480270574
+   ],
+   "goodput": 1.4805666666666666,
+   "goodput_ci95": 1.1541231145390227,
+   "finance_attainment": 0.1271702374589185,
+   "coding_attainment": 0.028032554197428748,
+   "cache_hit": 0.2536079422389624,
+   "gpu0_requests": 99.36414565826331,
+   "gpu1_requests": 99.17647058823529,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9916298335570776,
+   "attainment_ci95": 0.012522348899258568,
+   "attainment_runs": [
+    0.9860583016476553,
+    0.9929577464788732,
+    0.9958734525447043
+   ],
+   "goodput": 3.0653,
+   "goodput_ci95": 0.39206824110815164,
+   "finance_attainment": 0.9951238029777802,
+   "coding_attainment": 0.9829303313541163,
+   "cache_hit": 0.7567335023235799,
+   "gpu0_requests": 0.19607843137254902,
+   "gpu1_requests": 2.719887955182073,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.9821349033039585,
+   "attainment_ci95": 0.007415518844226373,
+   "attainment_runs": [
+    0.978920741989882,
+    0.9826642335766423,
+    0.9848197343453511
+   ],
+   "goodput": 4.55,
+   "goodput_ci95": 0.6506583265159864,
+   "finance_attainment": 0.9933033382239064,
+   "coding_attainment": 0.9547522473846978,
+   "cache_hit": 0.75863440881351,
+   "gpu0_requests": 0.23249299719887956,
+   "gpu1_requests": 4.630252100840337,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.9770101345605058,
+   "attainment_ci95": 0.009141315983633592,
+   "attainment_runs": [
+    0.9738562091503268,
+    0.9761215629522432,
+    0.9810526315789474
+   ],
+   "goodput": 5.8847000000000005,
+   "goodput_ci95": 0.7409916345261423,
+   "finance_attainment": 0.9894773622530915,
+   "coding_attainment": 0.9508547591532353,
+   "cache_hit": 0.7610507265749519,
+   "gpu0_requests": 0.28291316526610644,
+   "gpu1_requests": 7.277310924369748,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.967114102411705,
+   "attainment_ci95": 0.016213404170603525,
+   "attainment_runs": [
+    0.9597964376590331,
+    0.9723320158102767,
+    0.9692138537658054
+   ],
+   "goodput": 7.4597,
+   "goodput_ci95": 0.8834420894519478,
+   "finance_attainment": 0.9857091373205136,
+   "coding_attainment": 0.9310097531855672,
+   "cache_hit": 0.761604677809178,
+   "gpu0_requests": 0.4257703081232493,
+   "gpu1_requests": 10.946778711484594,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.9538142670752771,
+   "attainment_ci95": 0.008070311814540305,
+   "attainment_runs": [
+    0.9501066098081024,
+    0.9561605906783571,
+    0.9551756007393716
+   ],
+   "goodput": 8.843033333333334,
+   "goodput_ci95": 0.9475860394699882,
+   "finance_attainment": 0.9782473083036564,
+   "coding_attainment": 0.9063353893819653,
+   "cache_hit": 0.7586971592311885,
+   "gpu0_requests": 0.4173669467787115,
+   "gpu1_requests": 14.64985994397759,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.9048295495005693,
+   "attainment_ci95": 0.04416683356735135,
+   "attainment_runs": [
+    0.8896551724137931,
+    0.9243902439024391,
+    0.9004432321854756
+   ],
+   "goodput": 11.294466666666667,
+   "goodput_ci95": 1.1431309482812608,
+   "finance_attainment": 0.9588114624721117,
+   "coding_attainment": 0.7971436963936328,
+   "cache_hit": 0.7613161104155715,
+   "gpu0_requests": 0.7647058823529411,
+   "gpu1_requests": 26.257703081232492,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 4.0,
+   "n": 3,
+   "attainment": 0.7314398449955554,
+   "attainment_ci95": 0.03779984344685447,
+   "attainment_runs": [
+    0.7156808035714286,
+    0.7460456942003515,
+    0.732593037214886
+   ],
+   "goodput": 10.490266666666667,
+   "goodput_ci95": 0.6936175436414282,
+   "finance_attainment": 0.9291174241374609,
+   "coding_attainment": 0.2114138178956652,
+   "cache_hit": 0.5697294221643471,
+   "gpu0_requests": 1.1092436974789917,
+   "gpu1_requests": 79.72268907563026,
+   "failed_requests": 0
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "rate": 4.8,
+   "n": 3,
+   "attainment": 0.7001039361217937,
+   "attainment_ci95": 0.01703325801598481,
+   "attainment_runs": [
+    0.6934090348062207,
+    0.7071108901044256,
+    0.6997918834547346
+   ],
+   "goodput": 11.5875,
+   "goodput_ci95": 0.8357089592858693,
+   "finance_attainment": 0.8974846229736019,
+   "coding_attainment": 0.09048441148348642,
+   "cache_hit": 0.5288167142316569,
+   "gpu0_requests": 1.5294117647058822,
+   "gpu1_requests": 133.09803921568627,
+   "failed_requests": 267
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9981259637874039,
+   "attainment_ci95": 0.0022271778938787253,
+   "attainment_runs": [
+    0.9987012987012988,
+    0.997093023255814,
+    0.9985835694050992
+   ],
+   "goodput": 3.0,
+   "goodput_ci95": 0.4502165791906939,
+   "finance_attainment": 0.9989382565767227,
+   "coding_attainment": 0.9908786299329859,
+   "cache_hit": 0.7303848386807681,
+   "gpu0_requests": 0.5434173669467787,
+   "gpu1_requests": 0.4761904761904762,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.9932055932171227,
+   "attainment_ci95": 0.005473656060658769,
+   "attainment_runs": [
+    0.9947871416159861,
+    0.9906890130353817,
+    0.994140625
+   ],
+   "goodput": 4.481933333333333,
+   "goodput_ci95": 0.6655087339884596,
+   "finance_attainment": 0.9944055972343936,
+   "coding_attainment": 0.9835615920096853,
+   "cache_hit": 0.7360184921369527,
+   "gpu0_requests": 0.834733893557423,
+   "gpu1_requests": 0.927170868347339,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.9902064760076088,
+   "attainment_ci95": 0.0046603065089850255,
+   "attainment_runs": [
+    0.9880478087649402,
+    0.991130820399113,
+    0.9914407988587732
+   ],
+   "goodput": 5.859733333333334,
+   "goodput_ci95": 0.7747808641440717,
+   "finance_attainment": 0.9926922330686411,
+   "coding_attainment": 0.9701298701298702,
+   "cache_hit": 0.7363835165638714,
+   "gpu0_requests": 1.2128851540616246,
+   "gpu1_requests": 1.2380952380952381,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.9890477226358781,
+   "attainment_ci95": 0.006283440105006761,
+   "attainment_runs": [
+    0.9916317991631799,
+    0.9889341875364007,
+    0.9865771812080537
+   ],
+   "goodput": 7.441666666666666,
+   "goodput_ci95": 1.0435945567218359,
+   "finance_attainment": 0.9918166194571842,
+   "coding_attainment": 0.9670711923654209,
+   "cache_hit": 0.7365155396551594,
+   "gpu0_requests": 1.647058823529412,
+   "gpu1_requests": 1.5518207282913166,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.9840680576720824,
+   "attainment_ci95": 0.007812587473704584,
+   "attainment_runs": [
+    0.9820254274441035,
+    0.9876893939393939,
+    0.9824893516327496
+   ],
+   "goodput": 8.891666666666667,
+   "goodput_ci95": 0.9515849576238292,
+   "finance_attainment": 0.9867712390939412,
+   "coding_attainment": 0.9623248817897151,
+   "cache_hit": 0.7365620028951094,
+   "gpu0_requests": 2.0476190476190474,
+   "gpu1_requests": 2.022408963585434,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.968927923078221,
+   "attainment_ci95": 0.018419851879426415,
+   "attainment_runs": [
+    0.9605433376455369,
+    0.9746192893401016,
+    0.9716211422490245
+   ],
+   "goodput": 11.6625,
+   "goodput_ci95": 1.5555037498113229,
+   "finance_attainment": 0.9726151587123391,
+   "coding_attainment": 0.941269546163806,
+   "cache_hit": 0.7373528482590211,
+   "gpu0_requests": 2.887955182072829,
+   "gpu1_requests": 3.022408963585434,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 4.0,
+   "n": 3,
+   "attainment": 0.9490138152313999,
+   "attainment_ci95": 0.012757100679407699,
+   "attainment_runs": [
+    0.9466387653675125,
+    0.9549064095292116,
+    0.9454962707974757
+   ],
+   "goodput": 14.280566666666667,
+   "goodput_ci95": 1.7571325716874417,
+   "finance_attainment": 0.9516133815205016,
+   "coding_attainment": 0.9295433099834387,
+   "cache_hit": 0.7381488081087816,
+   "gpu0_requests": 4.2100840336134455,
+   "gpu1_requests": 4.3277310924369745,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "rate": 4.8,
+   "n": 3,
+   "attainment": 0.9179556394065999,
+   "attainment_ci95": 0.01865554422500947,
+   "attainment_runs": [
+    0.9164226177066906,
+    0.9113311837862736,
+    0.9261131167268352
+   ],
+   "goodput": 16.490266666666667,
+   "goodput_ci95": 1.138711975845442,
+   "finance_attainment": 0.9203746496073459,
+   "coding_attainment": 0.9005584506138363,
+   "cache_hit": 0.734531455615909,
+   "gpu0_requests": 5.714285714285714,
+   "gpu1_requests": 5.815126050420168,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9925836769723484,
+   "attainment_ci95": 0.010959789418524345,
+   "attainment_runs": [
+    0.9922077922077922,
+    0.9883720930232558,
+    0.9971711456859972
+   ],
+   "goodput": 2.9847,
+   "goodput_ci95": 0.44646177349127375,
+   "finance_attainment": 0.9948589710488915,
+   "coding_attainment": 0.9720933943197533,
+   "cache_hit": 0.5659401698187588,
+   "gpu0_requests": 0.5098039215686274,
+   "gpu1_requests": 0.5714285714285714,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.9836909254721822,
+   "attainment_ci95": 0.007479913325198873,
+   "attainment_runs": [
+    0.9843342036553525,
+    0.980410447761194,
+    0.986328125
+   ],
+   "goodput": 4.433333333333334,
+   "goodput_ci95": 0.6370388812218984,
+   "finance_attainment": 0.9902683886481153,
+   "coding_attainment": 0.9299283889801131,
+   "cache_hit": 0.5715325520270773,
+   "gpu0_requests": 0.9159663865546218,
+   "gpu1_requests": 0.9523809523809523,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.9736608156218673,
+   "attainment_ci95": 0.013420983442642672,
+   "attainment_runs": [
+    0.9674418604651163,
+    0.9763488543976349,
+    0.977191732002851
+   ],
+   "goodput": 5.761133333333333,
+   "goodput_ci95": 0.7065112954667943,
+   "finance_attainment": 0.9792910384510244,
+   "coding_attainment": 0.9280531514992569,
+   "cache_hit": 0.5725890935102016,
+   "gpu0_requests": 1.3389355742296918,
+   "gpu1_requests": 1.30812324929972,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.9682955799926078,
+   "attainment_ci95": 0.004044658480232562,
+   "attainment_runs": [
+    0.9665096807953951,
+    0.9696969696969697,
+    0.9686800894854586
+   ],
+   "goodput": 7.281933333333334,
+   "goodput_ci95": 0.9574959929571968,
+   "finance_attainment": 0.9793008979502665,
+   "coding_attainment": 0.8807593713524806,
+   "cache_hit": 0.5657451187735215,
+   "gpu0_requests": 1.7450980392156863,
+   "gpu1_requests": 1.8599439775910365,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.9508244345423961,
+   "attainment_ci95": 0.016943719437351262,
+   "attainment_runs": [
+    0.9434210526315789,
+    0.9568515884305357,
+    0.9522006625650734
+   ],
+   "goodput": 8.5847,
+   "goodput_ci95": 0.8134296932857648,
+   "finance_attainment": 0.9607261773845279,
+   "coding_attainment": 0.8710043105380731,
+   "cache_hit": 0.5636292406703645,
+   "gpu0_requests": 2.1904761904761907,
+   "gpu1_requests": 2.26890756302521,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.903547854135358,
+   "attainment_ci95": 0.015717353071501624,
+   "attainment_runs": [
+    0.8964401294498382,
+    0.9085631349782293,
+    0.9056402979780064
+   ],
+   "goodput": 10.870833333333334,
+   "goodput_ci95": 1.4654878686844768,
+   "finance_attainment": 0.9137851771593398,
+   "coding_attainment": 0.8261611979003283,
+   "cache_hit": 0.5658619309903581,
+   "gpu0_requests": 3.4873949579831933,
+   "gpu1_requests": 3.4873949579831933,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 4.0,
+   "n": 3,
+   "attainment": 0.8360995673615157,
+   "attainment_ci95": 0.02488803820649007,
+   "attainment_runs": [
+    0.8258706467661692,
+    0.8458923512747876,
+    0.8365357040435905
+   ],
+   "goodput": 12.5792,
+   "goodput_ci95": 1.2618108816259215,
+   "finance_attainment": 0.8450579488035315,
+   "coding_attainment": 0.7689212306113298,
+   "cache_hit": 0.5633374974161373,
+   "gpu0_requests": 5.350140056022409,
+   "gpu1_requests": 5.392156862745098,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "rate": 4.8,
+   "n": 3,
+   "attainment": 0.755588395064714,
+   "attainment_ci95": 0.06526881921445742,
+   "attainment_runs": [
+    0.7357641233400856,
+    0.7456140350877193,
+    0.7853870267663371
+   ],
+   "goodput": 13.549966666666666,
+   "goodput_ci95": 0.20676923685361834,
+   "finance_attainment": 0.7592872995374634,
+   "coding_attainment": 0.7287404605387434,
+   "cache_hit": 0.5627203526692863,
+   "gpu0_requests": 7.717086834733894,
+   "gpu1_requests": 7.697478991596639,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 0.8,
+   "n": 3,
+   "attainment": 0.9941637262862311,
+   "attainment_ci95": 0.011106238057667025,
+   "attainment_runs": [
+    0.9896103896103896,
+    0.998546511627907,
+    0.9943342776203966
+   ],
+   "goodput": 2.9875,
+   "goodput_ci95": 0.4108088169873954,
+   "finance_attainment": 0.9955333169501861,
+   "coding_attainment": 0.9818973158883807,
+   "cache_hit": 0.7392492418875793,
+   "gpu0_requests": 0.19047619047619047,
+   "gpu1_requests": 0.8487394957983193,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 1.2,
+   "n": 3,
+   "attainment": 0.988698546238713,
+   "attainment_ci95": 0.015930283381718847,
+   "attainment_runs": [
+    0.9886858137510879,
+    0.9822926374650512,
+    0.9951171875
+   ],
+   "goodput": 4.456933333333334,
+   "goodput_ci95": 0.6216090394156557,
+   "finance_attainment": 0.9886836456358055,
+   "coding_attainment": 0.9888074888074888,
+   "cache_hit": 0.7419672368554976,
+   "gpu0_requests": 0.28851540616246496,
+   "gpu1_requests": 1.4481792717086834,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 1.6,
+   "n": 3,
+   "attainment": 0.982949399918652,
+   "attainment_ci95": 0.009733175891485216,
+   "attainment_runs": [
+    0.9794293297942933,
+    0.9822485207100592,
+    0.9871703492516037
+   ],
+   "goodput": 5.818033333333333,
+   "goodput_ci95": 0.772756837404024,
+   "finance_attainment": 0.9834209869367876,
+   "coding_attainment": 0.9791034396793219,
+   "cache_hit": 0.7423998533338632,
+   "gpu0_requests": 0.4425770308123249,
+   "gpu1_requests": 1.980392156862745,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 2.0,
+   "n": 3,
+   "attainment": 0.9788707816687345,
+   "attainment_ci95": 0.019482965430574862,
+   "attainment_runs": [
+    0.9701882845188284,
+    0.9854397204426325,
+    0.9809843400447428
+   ],
+   "goodput": 7.3625,
+   "goodput_ci95": 0.8517019761913023,
+   "finance_attainment": 0.9788556618098745,
+   "coding_attainment": 0.9790069619638494,
+   "cache_hit": 0.7424379792617852,
+   "gpu0_requests": 0.5994397759103641,
+   "gpu1_requests": 2.495798319327731,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 2.4,
+   "n": 3,
+   "attainment": 0.9694517214241248,
+   "attainment_ci95": 0.015326983857280404,
+   "attainment_runs": [
+    0.9627682873412177,
+    0.9706578324656886,
+    0.9749290444654684
+   ],
+   "goodput": 8.763866666666667,
+   "goodput_ci95": 0.850202689470577,
+   "finance_attainment": 0.9685423511884801,
+   "coding_attainment": 0.9766870656324865,
+   "cache_hit": 0.74434948740164,
+   "gpu0_requests": 0.6330532212885154,
+   "gpu1_requests": 3.145658263305322,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 3.2,
+   "n": 3,
+   "attainment": 0.9407635722283971,
+   "attainment_ci95": 0.02084963634171241,
+   "attainment_runs": [
+    0.9347123464770524,
+    0.9503443276549475,
+    0.9372340425531915
+   ],
+   "goodput": 11.329166666666667,
+   "goodput_ci95": 1.5546769039058235,
+   "finance_attainment": 0.9364933645430606,
+   "coding_attainment": 0.9727318044300859,
+   "cache_hit": 0.7460833339697671,
+   "gpu0_requests": 1.0252100840336134,
+   "gpu1_requests": 4.638655462184874,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 4.0,
+   "n": 3,
+   "attainment": 0.9053421235825722,
+   "attainment_ci95": 0.016629384217739778,
+   "attainment_runs": [
+    0.9019094951608684,
+    0.9130557915604645,
+    0.9010610840263837
+   ],
+   "goodput": 13.630566666666667,
+   "goodput_ci95": 1.6396478847886842,
+   "finance_attainment": 0.8973603535892206,
+   "coding_attainment": 0.964967887456071,
+   "cache_hit": 0.7458580712649878,
+   "gpu0_requests": 1.5994397759103642,
+   "gpu1_requests": 6.215686274509804,
+   "failed_requests": 0
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "rate": 4.8,
+   "n": 3,
+   "attainment": 0.8629102799768141,
+   "attainment_ci95": 0.016999867930398975,
+   "attainment_runs": [
+    0.860842152668318,
+    0.8573400828347906,
+    0.870548604427334
+   ],
+   "goodput": 15.509733333333333,
+   "goodput_ci95": 1.061569121558626,
+   "finance_attainment": 0.8501915520781705,
+   "coding_attainment": 0.9545333496414385,
+   "cache_hit": 0.7474010347082137,
+   "gpu0_requests": 2.1372549019607843,
+   "gpu1_requests": 8.193277310924369,
+   "failed_requests": 0
+  }
+ ],
+ "affinity_minus_static": [
+  {
+   "mix": "50_50",
+   "rate": 0.8,
+   "diff": -9.764114519076698e-05,
+   "ci95": 0.019813570984754253,
+   "p": 0.9850073762593237,
+   "significant": false
+  },
+  {
+   "mix": "50_50",
+   "rate": 1.2,
+   "diff": 0.0026368472232942697,
+   "ci95": 0.0158184253949692,
+   "p": 0.5476577364810801,
+   "significant": false
+  },
+  {
+   "mix": "50_50",
+   "rate": 1.6,
+   "diff": 0.01873771452784116,
+   "ci95": 0.010131875170385019,
+   "p": 0.01542634111741445,
+   "significant": true
+  },
+  {
+   "mix": "50_50",
+   "rate": 2.0,
+   "diff": 0.07351457521587623,
+   "ci95": 0.12860193085360772,
+   "p": 0.1330688222363895,
+   "significant": false
+  },
+  {
+   "mix": "50_50",
+   "rate": 2.4,
+   "diff": 0.29290569442841813,
+   "ci95": 0.033075605460460934,
+   "p": 0.0006879690991608166,
+   "significant": true
+  },
+  {
+   "mix": "50_50",
+   "rate": 3.2,
+   "diff": 0.15887684291277793,
+   "ci95": 0.17129300105038237,
+   "p": 0.05742480290946924,
+   "significant": false
+  },
+  {
+   "mix": "70_30",
+   "rate": 0.8,
+   "diff": -0.00011567774828284232,
+   "ci95": 0.009880361936662056,
+   "p": 0.9643993496012793,
+   "significant": false
+  },
+  {
+   "mix": "70_30",
+   "rate": 1.2,
+   "diff": -0.002635107244225036,
+   "ci95": 0.0063005664815597665,
+   "p": 0.21372334092520864,
+   "significant": false
+  },
+  {
+   "mix": "70_30",
+   "rate": 1.6,
+   "diff": -0.00184273843338989,
+   "ci95": 0.008039909170961942,
+   "p": 0.4279813675400235,
+   "significant": false
+  },
+  {
+   "mix": "70_30",
+   "rate": 2.0,
+   "diff": -0.008551148403564931,
+   "ci95": 0.006341614261097427,
+   "p": 0.028442365953235942,
+   "significant": true
+  },
+  {
+   "mix": "70_30",
+   "rate": 2.4,
+   "diff": -0.009096450301513107,
+   "ci95": 0.004247007954092766,
+   "p": 0.011568893168559616,
+   "significant": true
+  },
+  {
+   "mix": "70_30",
+   "rate": 3.2,
+   "diff": 0.0013493076886685145,
+   "ci95": 0.026284714169980038,
+   "p": 0.8456772214875883,
+   "significant": false
+  },
+  {
+   "mix": "70_30",
+   "rate": 4.0,
+   "diff": 0.0946456132303148,
+   "ci95": 0.039785034476465836,
+   "p": 0.009408766175179956,
+   "significant": true
+  },
+  {
+   "mix": "70_30",
+   "rate": 4.8,
+   "diff": -0.06294901034190843,
+   "ci95": 0.20729644508075326,
+   "p": 0.3213695762947898,
+   "significant": false
+  },
+  {
+   "mix": "90_10",
+   "rate": 0.8,
+   "diff": 0.003962237501172898,
+   "ci95": 0.013112477232951678,
+   "p": 0.3231762987524736,
+   "significant": false
+  },
+  {
+   "mix": "90_10",
+   "rate": 1.2,
+   "diff": 0.004507046978409572,
+   "ci95": 0.012137534443870179,
+   "p": 0.251175753914676,
+   "significant": false
+  },
+  {
+   "mix": "90_10",
+   "rate": 1.6,
+   "diff": 0.00725707608895676,
+   "ci95": 0.006434077998260856,
+   "p": 0.03992753455114957,
+   "significant": true
+  },
+  {
+   "mix": "90_10",
+   "rate": 2.0,
+   "diff": 0.010176940967143536,
+   "ci95": 0.024379771117712137,
+   "p": 0.21429822683750874,
+   "significant": false
+  },
+  {
+   "mix": "90_10",
+   "rate": 2.4,
+   "diff": 0.014616336247957476,
+   "ci95": 0.015430712361888711,
+   "p": 0.05525233076385091,
+   "significant": false
+  },
+  {
+   "mix": "90_10",
+   "rate": 3.2,
+   "diff": 0.028164350849823865,
+   "ci95": 0.013527046872685912,
+   "p": 0.012230355994067897,
+   "significant": true
+  },
+  {
+   "mix": "90_10",
+   "rate": 4.0,
+   "diff": 0.043671691648827705,
+   "ci95": 0.003935032744635847,
+   "p": 0.0004381960385666417,
+   "significant": true
+  },
+  {
+   "mix": "90_10",
+   "rate": 4.8,
+   "diff": 0.05504535942978565,
+   "ci95": 0.0022683236736715496,
+   "p": 9.169933682968935e-05,
+   "significant": true
+  }
+ ],
+ "capacity": [
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "target": 0.9,
+   "max_load": 1.6,
+   "at_max_tested": false
+  },
+  {
+   "mix": "50_50",
+   "policy": "static",
+   "target": 0.95,
+   "max_load": 1.2,
+   "at_max_tested": false
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "target": 0.9,
+   "max_load": 0.8,
+   "at_max_tested": false
+  },
+  {
+   "mix": "50_50",
+   "policy": "least_loaded",
+   "target": 0.95,
+   "max_load": null,
+   "at_max_tested": false
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "target": 0.9,
+   "max_load": 2.0,
+   "at_max_tested": false
+  },
+  {
+   "mix": "50_50",
+   "policy": "affinity",
+   "target": 0.95,
+   "max_load": 1.2,
+   "at_max_tested": false
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "target": 0.9,
+   "max_load": 3.2,
+   "at_max_tested": false
+  },
+  {
+   "mix": "70_30",
+   "policy": "static",
+   "target": 0.95,
+   "max_load": 2.4,
+   "at_max_tested": false
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "target": 0.9,
+   "max_load": 1.6,
+   "at_max_tested": false
+  },
+  {
+   "mix": "70_30",
+   "policy": "least_loaded",
+   "target": 0.95,
+   "max_load": 0.8,
+   "at_max_tested": false
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "target": 0.9,
+   "max_load": 3.2,
+   "at_max_tested": false
+  },
+  {
+   "mix": "70_30",
+   "policy": "affinity",
+   "target": 0.95,
+   "max_load": 2.0,
+   "at_max_tested": false
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "target": 0.9,
+   "max_load": 4.0,
+   "at_max_tested": false
+  },
+  {
+   "mix": "90_10",
+   "policy": "static",
+   "target": 0.95,
+   "max_load": 2.4,
+   "at_max_tested": false
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "target": 0.9,
+   "max_load": 3.2,
+   "at_max_tested": false
+  },
+  {
+   "mix": "90_10",
+   "policy": "least_loaded",
+   "target": 0.95,
+   "max_load": 2.4,
+   "at_max_tested": false
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "target": 0.9,
+   "max_load": 4.8,
+   "at_max_tested": true
+  },
+  {
+   "mix": "90_10",
+   "policy": "affinity",
+   "target": 0.95,
+   "max_load": 3.2,
+   "at_max_tested": false
+  }
+ ],
+ "meta": {
+  "runs": 198,
+  "requests": 419345,
+  "failed_requests": 835,
+  "repeats": 3,
+  "slo_ttft_s": 0.3,
+  "slo_tpot_s": 0.0471,
+  "hardware": "2x NVIDIA A100 40GB (NYU HPC Cloud Bursting)",
+  "policies": [
+   "static",
+   "least_loaded",
+   "affinity"
+  ]
+ }
+}

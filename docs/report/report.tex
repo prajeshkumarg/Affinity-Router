@@ -13,6 +13,11 @@
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage{float}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
 \usepackage[hidelinks]{hyperref}
 
 \definecolor{nyu}{RGB}{87,6,140}
@@ -96,7 +101,7 @@ knob, and it matters most for long, growing contexts such as coding assistants a
 
 The project covers all three core topics of the course (Table~\ref{tab:relevance}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{How the project relates to the course's core topics.}
 \label{tab:relevance}
@@ -123,7 +128,7 @@ validated against held-out measurements. \\
 \paragraph{Task distribution.} The work was split equally (50/50) between the two team members. Both
 of us worked on every part of the project, as listed in Table~\ref{tab:tasks}.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Task distribution: Prajesh Kumar Ganesh Kumar 50\%, Shashaank R 50\%.}
 \label{tab:tasks}
@@ -187,7 +192,7 @@ load well, which we use for the large-cluster variant in Section~\ref{sec:sim}.
 
 \subsection{Architecture}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[
   box/.style={draw, rounded corners=3pt, align=center, font=\small, inner sep=5pt},
@@ -231,7 +236,7 @@ training only). The finance adapter used 6,000 sentiment and 6,000 ConvFinQA~\ci
 (FinGPT releases); the coding adapter used 12,000 Python examples from Magicoder-OSS-Instruct.
 At serving time the base model runs in bf16 and the adapters plug in unchanged.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Adapter evaluation on held-out data (greedy decoding, served through vLLM).}
 \label{tab:adapters}
@@ -260,7 +265,7 @@ Python standard-library source with questions about the functions in them; each 
 model's real previous reply (\emph{append} history), so prompts grow every turn. One trace of 1,500
 sessions per mix is generated with a fixed seed; mixes are by session count (10:90 to 90:10).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Session traces.}
 \label{tab:traces}
@@ -335,9 +340,9 @@ cloud pod was used only for the presentation: rented GPUs are billed by the hour
 started the pod just before the demo and stopped it right after, rather than keeping it up, which would
 have cost a lot. The dashboard's Replay mode needs no GPU, so recorded HPC runs can still be shown at any time.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.58\linewidth]{fig/demo_replay.png}
+\includegraphics[width=0.5\linewidth]{fig/demo_replay.png}
 \caption{Dashboard replaying recorded HPC runs: static (left of the dashed line) then affinity
 (right), mix 50:50 at 2.4 chats/s.}
 \label{fig:demo}
@@ -368,7 +373,7 @@ across repeats ($p<0.05$). Shaded bands in the figures are 95\% confidence inter
 
 \subsection{SLO attainment}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/fig1_attainment_vs_load.png}
 \caption{SLO attainment vs.\ offered load, one panel per finance:coding mix (mean of 3 repeats,
@@ -382,7 +387,7 @@ affinity keeps 86\% of requests within the SLO, least-loaded 51\% and static 15\
 the mix becomes finance-heavy, static catches up: finance requests are short (1.1k-token prompts,
 median 5 output tokens), so the finance GPU's light load no longer matters as much.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.62\linewidth]{fig/fig2_affinity_minus_static.png}
 \caption{Affinity minus static SLO attainment for every mix and load.}
@@ -395,7 +400,7 @@ in 16 and static in 2 (70:30 at 2.0 and 2.4 chats/s, by 0.9 points); the rest ar
 
 \subsection{Why static loses: a stranded GPU}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/fig5_replica_load.png}
 \caption{Requests on each GPU (running + queued, log scale). Static: GPU 0 (finance) solid, GPU 1 (coding)
@@ -413,7 +418,7 @@ nearly identical load at every mix.
 
 \subsection{Why least-loaded loses: the prefix cache}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/fig6_cache_hit.png}
 \caption{Prefix-cache reuse (share of prompt tokens served from the cache) vs.\ load, per mix.}
@@ -430,14 +435,14 @@ reuse of static.
 
 \subsection{Capacity}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.78\linewidth]{fig/fig9_capacity_fixed_2gpu.png}
 \caption{Highest tested load meeting 90\% (top) and 95\% (bottom) SLO attainment.}
 \label{fig:cap}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Capacity at 90\% SLO attainment (new chats/s, 2$\times$A100).}
 \label{tab:cap}
@@ -467,7 +472,7 @@ which has the same two A100 40\,GB GPUs: \$7.35 per hour on demand in us-central
 Running each policy at its 90\% capacity, the cost per 1,000 chats (about 4,000 requests) is the hourly
 price divided by the chats served per hour (Table~\ref{tab:cost}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Estimated cost per 1,000 chats at each policy's 90\% capacity (2$\times$A100, \$7.35/h on demand).}
 \label{tab:cost}
@@ -493,7 +498,7 @@ allocation instead.
 
 \subsection{Scaling from one to two GPUs}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.75\linewidth]{fig/fig10_scaling_1_vs_2_gpu.png}
 \caption{Per-GPU SLO attainment (top) and goodput (bottom). Perfect scaling would sit on the dashed 1-GPU curve.}
@@ -536,7 +541,7 @@ On them the simulator's SLO attainment is off by 2.2 points on average (median 1
 winner (Figure~\ref{fig:val}). Its affinity capacity matches the measurement at 4 of 5 mixes. Known bias:
 it is pessimistic for a GPU serving only finance traffic (static at 90:10: 2.4 vs.\ 4.0 measured).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/validation.png}
 \caption{Simulated (dashed) vs.\ measured (solid) SLO attainment on the held-out 2-GPU runs.}
@@ -551,14 +556,14 @@ domain's GPU demand (an oracle that knows the mix in advance). At $N=2$ both poo
 measured static split.
 
 \label{sec:sim-results}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/scale_capacity.png}
 \caption{Simulated capacity per GPU (new chats/s per GPU at $\ge$90\% SLO attainment) from 2 to 400 GPUs.}
 \label{fig:simcap}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Simulated capacity per GPU (new chats/s per GPU) at 2 and 400 GPUs.}
 \label{tab:simcap}
@@ -578,7 +583,7 @@ Mix & GPUs & Affinity & Two random choices & Least-loaded & Pools, even & Pools,
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.72\linewidth]{fig/scale_cache.png}
 \caption{Simulated cache reuse (left) and SLO attainment (right) vs.\ cluster size at a fixed 0.4 chats/s per GPU, mix 50:50.}

@@ -14,7 +14,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from analysis.plots import POLICY_COLORS
+# same colours as the report's measured figures
+POLICY_COLORS = {"affinity": "#257DE0", "static": "#F47230", "least_loaded": "#00B894"}
 from sim.engine import HERE
 
 REPO = os.path.dirname(HERE)
@@ -41,7 +42,8 @@ def validation() -> None:
     v = pd.read_csv(os.path.join(OUT, "validation.csv"))
     v = v[v.n_gpu == 2]
     mixes = sorted(v["mix"].unique())
-    fig, axes = plt.subplots(1, len(mixes), figsize=(3.2 * len(mixes), 3.2), sharey=True)
+    fig, axes = plt.subplots(2, 3, figsize=(12, 7))
+    axes = axes.ravel()
     for ax, mix in zip(axes, mixes):
         for pol in ("static", "least_loaded", "affinity"):
             d = v[(v["mix"] == mix) & (v.policy == pol)].sort_values("rate")
@@ -52,11 +54,13 @@ def validation() -> None:
         ax.set_title(f"mix {MIX_LABEL[mix]}", fontsize=10)
         ax.set_xlabel("offered load (new sessions/s)")
         ax.set_ylim(0, 1.02); _style(ax)
-    axes[0].set_ylabel("SLO attainment")
+    for i in (0, 3):
+        axes[i].set_ylabel("SLO attainment")
+    axes[5].axis("off")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=3, fontsize=8, frameon=False, bbox_to_anchor=(0.5, -0.08))
-    fig.suptitle("Simulator vs measured, 2× A100 (held out from calibration)", fontsize=11)
-    fig.tight_layout(); fig.savefig(os.path.join(FIG, "validation.png"), dpi=150, bbox_inches="tight"); plt.close(fig)
+    axes[5].legend(h, l, loc="center", fontsize=10, frameon=False)
+    fig.suptitle("Simulator vs measured, 2× A100 (held out from calibration)", fontsize=12)
+    fig.tight_layout(h_pad=2.0); fig.savefig(os.path.join(FIG, "validation.png"), dpi=150, bbox_inches="tight"); plt.close(fig)
 
 
 def capacity_table(s: pd.DataFrame) -> pd.DataFrame:
@@ -81,8 +85,8 @@ def scaling() -> None:
     cap = capacity_table(s)
     cap.to_csv(os.path.join(OUT, "scale_capacity.csv"), index=False)
     mixes = [m for m in MIX_LABEL if m in set(cap["mix"])]
-    fig, axes = plt.subplots(1, len(mixes), figsize=(3.2 * len(mixes), 3.4), sharey=True)
-    axes = np.atleast_1d(axes)
+    fig, axes = plt.subplots(2, 3, figsize=(12, 7))
+    axes = axes.ravel()
     for ax, mix in zip(axes, mixes):
         for pol, st in STYLE.items():
             d = cap[(cap["mix"] == mix) & (cap.policy == pol)].sort_values("n_gpu")
@@ -90,11 +94,13 @@ def scaling() -> None:
                 ax.plot(d.n_gpu, d.capacity_per_gpu, marker="o", ms=3, lw=1.8, **st)
         ax.set_xscale("log", base=2); ax.set_xticks([2, 8, 32, 128, 400]); ax.set_xticklabels(["2", "8", "32", "128", "400"])
         ax.set_title(f"mix {MIX_LABEL[mix]}", fontsize=10); ax.set_xlabel("GPUs (simulated)"); _style(ax)
-    axes[0].set_ylabel("capacity per GPU\n(new sessions/s at ≥ 90% SLO)")
+    for i in (0, 3):
+        axes[i].set_ylabel("capacity per GPU\n(new sessions/s at ≥ 90% SLO)")
+    axes[5].axis("off")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=5, fontsize=8, frameon=False, bbox_to_anchor=(0.5, -0.1))
-    fig.suptitle("Simulated: capacity per GPU as the cluster grows", fontsize=11)
-    fig.tight_layout(); fig.savefig(os.path.join(FIG, "scale_capacity.png"), dpi=150, bbox_inches="tight"); plt.close(fig)
+    axes[5].legend(h, l, loc="center", fontsize=10, frameon=False)
+    fig.suptitle("Simulated: capacity per GPU as the cluster grows", fontsize=12)
+    fig.tight_layout(h_pad=2.0); fig.savefig(os.path.join(FIG, "scale_capacity.png"), dpi=150, bbox_inches="tight"); plt.close(fig)
 
     # cache reuse and moves vs N at one moderate load, mix 50:50 (sim.scale --fixed-load)
     path = os.path.join(OUT, "scale_fixed.csv")

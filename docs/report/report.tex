@@ -379,7 +379,7 @@ across repeats ($p<0.05$). Shaded bands in the figures are 95\% confidence inter
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{fig/fig1_attainment_vs_load.png}
+\includegraphics[width=0.92\linewidth]{fig/r_attainment.png}
 \caption{SLO attainment vs.\ offered load, one panel per finance:coding mix (mean of 3 repeats,
 band = 95\% CI). Dotted line: 90\%.}
 \label{fig:att}
@@ -393,7 +393,7 @@ median 5 output tokens), so the finance GPU's light load no longer matters as mu
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\linewidth]{fig/fig2_affinity_minus_static.png}
+\includegraphics[width=0.85\linewidth]{fig/fig2_affinity_minus_static.png}
 \caption{Affinity minus static SLO attainment for every mix and load.}
 \label{fig:heat}
 \end{figure}
@@ -406,8 +406,8 @@ in 16 and static in 2 (70:30 at 2.0 and 2.4 chats/s, by 0.9 points); the rest ar
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{fig/fig5_replica_load.png}
-\caption{Requests on each GPU (running + queued, log scale). Static: GPU 0 (finance) solid, GPU 1 (coding)
+\includegraphics[width=0.92\linewidth]{fig/r_replica_load.png}
+\caption{Average requests on each GPU (running + queued, log scale). Static: GPU 0 (finance) solid, GPU 1 (coding)
 dashed. Affinity's two GPUs overlap.}
 \label{fig:imb}
 \end{figure}
@@ -424,7 +424,7 @@ nearly identical load at every mix.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{fig/fig6_cache_hit.png}
+\includegraphics[width=0.92\linewidth]{fig/r_cache.png}
 \caption{Prefix-cache reuse (share of prompt tokens served from the cache) vs.\ load, per mix.}
 \label{fig:cache}
 \end{figure}
@@ -441,7 +441,7 @@ reuse of static.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.78\linewidth]{fig/fig9_capacity_fixed_2gpu.png}
+\includegraphics[width=0.85\linewidth]{fig/fig9_capacity_fixed_2gpu.png}
 \caption{Highest tested load meeting 90\% (top) and 95\% (bottom) SLO attainment.}
 \label{fig:cap}
 \end{figure}
@@ -504,7 +504,7 @@ allocation instead.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.75\linewidth]{fig/fig10_scaling_1_vs_2_gpu.png}
+\includegraphics[width=0.9\linewidth]{fig/fig10_scaling_1_vs_2_gpu.png}
 \caption{Per-GPU SLO attainment (top) and goodput (bottom). Perfect scaling would sit on the dashed 1-GPU curve.}
 \label{fig:scale12}
 \end{figure}
@@ -521,97 +521,54 @@ never dropped below 90\% in the tested range, so we only report the 50:50 ratio.
 \label{sec:sim}
 %=====================================================================
 
-This study was added after the class presentation, based on the discussion that followed it: the
-instructor asked how the comparison changes in a large cluster, and noted that the problem matters most
-for agentic workflows. We cannot measure 400 GPUs, so we
-built a discrete-event simulator and treated it like an experiment that must earn trust before it is used.
-\textbf{Everything in this subsection is simulated, not measured.}
+This study was added after the presentation, based on the discussion that followed it: the instructor
+asked how the comparison changes in a large cluster, and noted that the problem matters most for agentic
+workflows. We cannot measure 400 GPUs, so we built a discrete-event simulator and validated it before
+using it. \textbf{Everything in this subsection is simulated, not measured.}
 
-\paragraph{Model.} The simulator (C core, Python driver; a 400-GPU run of $\sim$300k requests takes about
-1\,s) replays the same traffic as the load generator (Poisson sessions, closed-loop turns, same windows
-and SLO). Sessions come from a catalogue of every measured turn (prompt tokens, output tokens, and cached
-tokens when the previous turn was on the same GPU). Each GPU is modelled like vLLM: each step runs decodes
-first, then prefill chunks up to 2,048 tokens; step time is $c_0 + c_{tok}\cdot\text{tokens} +
-c_{ctx}\cdot\text{decode context}$; KV memory (168k tokens per replica, measured from vLLM's
-\texttt{kv\_cache\_usage}) is shared by running requests and an LRU prefix cache. The router uses exactly the
-decision rules of our router; a unit test replays random operation sequences through both and checks that
-every decision matches.
-
-\paragraph{Calibration and validation.} The four cost parameters were fitted \emph{only} to the 18
-single-GPU cells ($c_0=14.6$\,ms per step, $c_{tok}=77\,\mu$s per token, $c_{ctx}=0.15$\,ms per 1,000
-decode-context tokens, 36\,ms fixed per-request overhead). The 102 two-GPU cells were held out.
-On them the simulator's SLO attainment is off by 2.2 points on average (median 1.2; 88\% of cells within
-5 points), its cache reuse by 1.7 points, and it picks the same best policy in 17 of 18 cells with a clear
-winner (Figure~\ref{fig:val}). Its affinity capacity matches the measurement at 4 of 5 mixes. Known bias:
-it is pessimistic for a GPU serving only finance traffic (static at 90:10: 2.4 vs.\ 4.0 measured).
+\paragraph{Model and validation.} The simulator (C core, Python driver) replays the same traffic as the
+load generator, using every measured turn's prompt, output and cached tokens. Each GPU is modelled like
+vLLM (decodes first, then prefill chunks of up to 2,048 tokens; KV memory of 168k tokens, measured from
+vLLM's own metrics, shared by running requests and an LRU prefix cache), and the router uses exactly our
+decision rules (checked by a unit test). Four step-time parameters were fitted \emph{only} to the 18
+single-GPU cells. On the 102 held-out two-GPU cells, simulated SLO attainment is off by 2.2 points on
+average (median 1.2), and the simulator picks the same best policy in 17 of 18 cells with a clear winner
+(Figure~\ref{fig:val}). It is pessimistic for GPUs serving only finance traffic.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{fig/validation.png}
+\includegraphics[width=0.9\linewidth]{fig/validation.png}
 \caption{Simulated (dashed) vs.\ measured (solid) SLO attainment on the held-out 2-GPU runs.}
 \label{fig:val}
 \end{figure}
 
-\paragraph{Policies at $N$ GPUs.} Least-loaded and affinity ($\theta=4$) over all $N$ replicas; an affinity
-variant that compares the chat's GPU with one random other GPU instead of scanning all $N$ (power of two
-choices); and \emph{domain pools}, the generalisation of static: separate finance and coding pools with the
-affinity rule inside each, either split evenly (what a 50:50 plan gives) or sized to the actual mix by each
-domain's GPU demand (an oracle that knows the mix in advance). At $N=2$ both pool variants are exactly the
-measured static split.
+\paragraph{Policies at $N$ GPUs.} Least-loaded and affinity over all $N$ GPUs; affinity that compares the
+chat's GPU with one random other GPU (power of two choices) instead of scanning all $N$; and \emph{domain
+pools}, the generalisation of static, with affinity inside each pool, split either evenly or sized to the
+actual mix (an oracle). At $N=2$ both pool variants equal the measured static split.
 
 \label{sec:sim-results}
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{fig/scale_capacity.png}
+\includegraphics[width=0.9\linewidth]{fig/scale_capacity.png}
 \caption{Simulated capacity per GPU (new chats/s per GPU at $\ge$90\% SLO attainment) from 2 to 400 GPUs.}
 \label{fig:simcap}
 \end{figure}
 
-\begin{table}[!htbp]
-\centering\small
-\caption{Simulated capacity per GPU (new chats/s per GPU) at 2 and 400 GPUs.}
-\label{tab:simcap}
-\begin{tabular}{@{}llccccc@{}}
-\toprule
-Mix & GPUs & Affinity & Two random choices & Least-loaded & Pools, even & Pools, sized \\
-\midrule
-10:90 & 2   & 0.7 & 0.7 & 0.2   & 0.4 & 0.4 \\
-      & 400 & 0.5 & 0.6 & $<$0.2 & 0.3 & 0.6 \\
-50:50 & 2   & 1.1 & 1.1 & 0.6   & 0.9 & 0.9 \\
-      & 400 & 0.9 & 1.0 & $<$0.2 & 0.7 & 1.1 \\
-70:30 & 2   & 1.4 & 1.5 & 0.7   & 1.4 & 1.4 \\
-      & 400 & 1.5 & 1.4 & $<$0.2 & 1.6 & 2.0 \\
-90:10 & 2   & 2.3 & 2.3 & 1.4   & 1.6 & 1.6 \\
-      & 400 & 2.7 & 2.5 & 0.8   & 2.7 & $\ge$3.0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.72\linewidth]{fig/scale_cache.png}
-\caption{Simulated cache reuse (left) and SLO attainment (right) vs.\ cluster size at a fixed 0.4 chats/s per GPU, mix 50:50.}
-\label{fig:simcache}
-\end{figure}
-
-\paragraph{Findings (simulated).}
+\paragraph{Findings (simulated, Figure~\ref{fig:simcap}).}
 \begin{enumerate}
-  \item \textbf{Least-loaded gets worse as the cluster grows.} A follow-up lands on the GPU holding its
-  history about $1/N$ of the time: cache reuse falls from 0.57 at 2 GPUs to 0.02 at 400, 99.7\% of follow-ups
-  land on a new GPU (Figure~\ref{fig:simcache}), and capacity drops below 0.2 chats/s per GPU at every mix
-  except 90:10. Affinity's advantage over least-loaded therefore \emph{grows} with scale.
-  \item \textbf{Affinity scales.} Its capacity per GPU stays within about 0.2 chats/s of its 2-GPU value up
-  to 400 GPUs, cache reuse stays near 0.76, and at most 2\% of follow-ups move. The cheap two-random-choices
-  variant is within 0.2 chats/s per GPU of the full scan, so the router does not need to scan every replica.
-  \item \textbf{At scale, a correctly sized split can win.} Domain pools sized to the actual mix match or
-  slightly beat affinity at coding-heavy mixes and beat it clearly at 50:50 and above (70:30: 2.0 vs.\ 1.5).
-  The cause is prefill--decode interference, the effect DistServe describes: on a shared GPU, short finance
-  requests share steps with 2,048-token coding prefill chunks, which delays their first token and stretches
-  their few decode steps. Our measured 2-GPU data shows the same effect: at 50:50 and 2.0 chats/s,
-  5.3\% of finance requests miss the TPOT target under affinity versus 0.6\% under static. At 2 GPUs the
-  pools cannot be sized (one GPU each), so the imbalance dominates and affinity wins.
-  \item \textbf{An even split is risky.} Pools planned for 50:50 fall behind affinity whenever traffic is
-  coding-heavy (10:90: 0.3 vs.\ 0.5 per GPU at 400 GPUs). Affinity needs no knowledge of the mix.
+  \item \textbf{Least-loaded gets worse as the cluster grows.} A follow-up finds its cached history only
+  about $1/N$ of the time: at 400 GPUs cache reuse falls to 2\% (from 57\% at 2 GPUs) and capacity drops
+  below 0.2 chats/s per GPU at every mix except 90:10.
+  \item \textbf{Affinity scales.} Its capacity per GPU stays within about 0.2 chats/s of its 2-GPU value up to
+  400 GPUs, with cache reuse near 76\%. The two-random-choices variant performs about as well, so the router
+  does not need to scan every GPU.
+  \item \textbf{At scale, a correctly sized split can win; an even split cannot.} Pools sized to the actual mix
+  beat affinity at 50:50 and above (70:30: 2.0 vs.\ 1.5 chats/s per GPU), because separating short finance
+  requests from long coding prefills avoids prefill--decode interference, the effect DistServe describes. Our
+  measured data shows it too: at 50:50 and 2.0 chats/s, 5.3\% of finance requests miss TPOT under affinity
+  versus 0.6\% under static. But pools planned for 50:50 fall behind affinity on coding-heavy traffic
+  (10:90: 0.3 vs.\ 0.5), and affinity needs no knowledge of the mix.
 \end{enumerate}
 
 %=====================================================================

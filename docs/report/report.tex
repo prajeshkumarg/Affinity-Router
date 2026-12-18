@@ -120,24 +120,23 @@ validated against held-out measurements. \\
 \end{tabularx}
 \end{table}
 
-\paragraph{Task distribution.} The work was split equally (50/50); both members reviewed all parts
-and wrote the report and slides together.
+\paragraph{Task distribution.} The work was split equally (50/50) between the two team members. Both
+of us worked on every part of the project, as listed in Table~\ref{tab:tasks}.
 
 \begin{table}[H]
 \centering\small
-\caption{Task distribution.}
+\caption{Task distribution: Prajesh Kumar Ganesh Kumar 50\%, Shashaank R 50\%.}
 \label{tab:tasks}
-\begin{tabularx}{\linewidth}{@{}X X@{}}
+\begin{tabularx}{\linewidth}{@{}l X c@{}}
 \toprule
-Prajesh Kumar Ganesh Kumar & Shashaank R \\
+Area & Work & Split \\
 \midrule
-Affinity router: three routing policies in front of two vLLM replicas &
-QLoRA fine-tuning of two adapters; vLLM multi-LoRA serving with prefix caching \\
-Multi-turn traffic: session traces and a Poisson load generator measuring TTFT and TPOT &
-Adapter evaluation (ConvFinQA, HumanEval) and SLO calibration on one A100 \\
-Live dashboard and cloud demo (routing table, each chat's path) &
-HPC experiment grid on Slurm (304 two-GPU + 54 one-GPU runs), statistics and figures \\
-\multicolumn{2}{@{}l}{\emph{Shared:} scaling simulator, report, slides, presentation.} \\
+Serving and router & vLLM multi-LoRA serving with prefix caching; Affinity-Router and its three policies & 50/50 \\
+Adapters & QLoRA fine-tuning of the finance and coding adapters; evaluation (ConvFinQA, HumanEval) & 50/50 \\
+Workload & Session traces and the Poisson load generator; SLO calibration on one A100 & 50/50 \\
+HPC experiments & Slurm grid on NYU HPC (304 two-GPU and 54 one-GPU runs) & 50/50 \\
+Analysis & Statistics, figures, scaling simulator & 50/50 \\
+Demo and writing & Live dashboard and cloud demo; slides, presentation, report & 50/50 \\
 \bottomrule
 \end{tabularx}
 \end{table}

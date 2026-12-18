@@ -1,0 +1,16 @@
+mix,policy,cap_meas,cap_sim
+10_90,affinity,1.2,1.2
+30_70,affinity,1.6,1.6
+50_50,affinity,2.0,2.0
+70_30,affinity,3.2,2.4
+90_10,affinity,4.8,4.8
+10_90,least_loaded,0.4,0.0
+30_70,least_loaded,0.4,0.4
+50_50,least_loaded,0.8,0.8
+70_30,least_loaded,1.6,1.6
+90_10,least_loaded,3.2,2.4
+10_90,static,0.4,0.8
+30_70,static,0.8,1.2
+50_50,static,1.6,1.6
+70_30,static,3.2,2.4
+90_10,static,4.0,2.4

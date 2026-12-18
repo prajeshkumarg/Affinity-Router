@@ -13,6 +13,7 @@
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage{float}
+\usepackage{wrapfig}
 \usepackage[section]{placeins}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -323,6 +324,15 @@ for about 5 minutes (2.5 minutes with a warm cache), so each job runs many cells
 \section{Live Demo}
 %=====================================================================
 
+\begin{wrapfigure}{r}{0.44\linewidth}
+\vspace{-12pt}
+\centering
+\includegraphics[width=\linewidth]{fig/demo_replay.png}
+\caption{Dashboard replaying recorded HPC runs: static (left of the dashed line) then affinity
+(right), mix 50:50 at 2.4 chats/s.}
+\label{fig:demo}
+\vspace{-8pt}
+\end{wrapfigure}
 We built a dashboard (FastAPI + browser UI) that shows the router at work. It has three modes:
 \textbf{Replay} plays back a recorded HPC run from its logs; \textbf{Live} drives real traffic through the
 router at a chosen policy, mix and load, with buttons to switch policy mid-run; and \textbf{Chat} lets a
@@ -340,13 +350,7 @@ cloud pod was used only for the presentation: rented GPUs are billed by the hour
 started the pod just before the demo and stopped it right after, rather than keeping it up, which would
 have cost a lot. The dashboard's Replay mode needs no GPU, so recorded HPC runs can still be shown at any time.
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.5\linewidth]{fig/demo_replay.png}
-\caption{Dashboard replaying recorded HPC runs: static (left of the dashed line) then affinity
-(right), mix 50:50 at 2.4 chats/s.}
-\label{fig:demo}
-\end{figure}
+
 
 %=====================================================================
 \section{Evaluation}
